@@ -1,0 +1,85 @@
+{
+  "schema": 1,
+  "demo": true,
+  "collector": "demo",
+  "collected_at": "2026-12-01T16:08:51.953299",
+  "host": {
+    "name": "CLIENT02-DEMO",
+    "os": "Microsoft Windows 10 Pro",
+    "build": "19045",
+    "model": "Dell Latitude 5490",
+    "last_boot": "2026-12-01T16:08:51.953299",
+    "uptime_hours": 30
+  },
+  "firewall": [
+    {
+      "profile": "Domain",
+      "enabled": true
+    },
+    {
+      "profile": "Private",
+      "enabled": false
+    },
+    {
+      "profile": "Public",
+      "enabled": false
+    }
+  ],
+  "defender": {
+    "available": true,
+    "antivirus": true,
+    "realtime": false,
+    "signature_age_days": 41
+  },
+  "updates": {
+    "last_installed": "2026-08-14",
+    "hotfix": "KB5040427",
+    "days_since": 109
+  },
+  "accounts": {
+    "admins": [
+      "CLIENT02-DEMO\\Administrator",
+      "CLIENT02-DEMO\\frontdesk",
+      "CLIENT02-DEMO\\accounts",
+      "CLIENT02-DEMO\\guestuser"
+    ],
+    "guest_enabled": true,
+    "enabled_users": 5
+  },
+  "rdp_enabled": false,
+  "listening": [
+    {
+      "port": 135,
+      "address": "0.0.0.0",
+      "process": "svchost"
+    },
+    {
+      "port": 21,
+      "address": "0.0.0.0",
+      "process": "FileZilla Server"
+    }
+  ],
+  "bitlocker": {
+    "available": true,
+    "os_volume_protected": false
+  },
+  "logons": {
+    "available": true,
+    "failed_24h": 0,
+    "top_failed": []
+  },
+  "resources": {
+    "memory_total_gb": 8,
+    "memory_free_pct": 22.5,
+    "disk": [
+      {
+        "drive": "C:",
+        "size_gb": 237,
+        "free_gb": 61,
+        "free_pct": 25.7
+      }
+    ]
+  },
+  "integrity": [],
+  "collector_errors": []
+}

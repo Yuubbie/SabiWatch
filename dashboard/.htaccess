@@ -1,0 +1,10 @@
+# Sentinel: only this computer and the lab network may open the dashboard.
+# Add your own subnet if the collector runs on other PCs (e.g. 192.168.56.0/24 for VirtualBox host-only).
+<IfModule mod_authz_core.c>
+  Require ip 127.0.0.1 ::1 192.168.56.0/24
+</IfModule>
+
+# Never serve the settings or library files directly
+<FilesMatch "^(config\.php|install\.sql)$">
+  Require all denied
+</FilesMatch>

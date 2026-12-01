@@ -1,0 +1,98 @@
+{
+  "schema": 1,
+  "demo": true,
+  "collector": "demo",
+  "collected_at": "2026-12-01T16:08:51.953299",
+  "host": {
+    "name": "SERVER01-DEMO",
+    "os": "Microsoft Windows Server 2022 Standard",
+    "build": "20348",
+    "model": "VirtualBox VM",
+    "last_boot": "2026-12-01T16:08:51.953299",
+    "uptime_hours": 410
+  },
+  "firewall": [
+    {
+      "profile": "Domain",
+      "enabled": true
+    },
+    {
+      "profile": "Private",
+      "enabled": true
+    },
+    {
+      "profile": "Public",
+      "enabled": true
+    }
+  ],
+  "defender": {
+    "available": true,
+    "antivirus": true,
+    "realtime": true,
+    "signature_age_days": 2
+  },
+  "updates": {
+    "last_installed": "2026-11-12",
+    "hotfix": "KB5132000",
+    "days_since": 19
+  },
+  "accounts": {
+    "admins": [
+      "SERVER01-DEMO\\Administrator",
+      "SERVER01-DEMO\\itadmin"
+    ],
+    "guest_enabled": false,
+    "enabled_users": 3
+  },
+  "rdp_enabled": true,
+  "listening": [
+    {
+      "port": 80,
+      "address": "0.0.0.0",
+      "process": "httpd"
+    },
+    {
+      "port": 443,
+      "address": "0.0.0.0",
+      "process": "httpd"
+    },
+    {
+      "port": 3306,
+      "address": "127.0.0.1",
+      "process": "mysqld"
+    },
+    {
+      "port": 3389,
+      "address": "0.0.0.0",
+      "process": "svchost"
+    }
+  ],
+  "bitlocker": {
+    "available": true,
+    "os_volume_protected": true
+  },
+  "logons": {
+    "available": true,
+    "failed_24h": 2,
+    "top_failed": [
+      {
+        "account": "itadmin",
+        "count": 2
+      }
+    ]
+  },
+  "resources": {
+    "memory_total_gb": 8,
+    "memory_free_pct": 41.2,
+    "disk": [
+      {
+        "drive": "C:",
+        "size_gb": 80,
+        "free_gb": 9.6,
+        "free_pct": 12.0
+      }
+    ]
+  },
+  "integrity": [],
+  "collector_errors": []
+}

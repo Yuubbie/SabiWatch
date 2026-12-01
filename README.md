@@ -1,0 +1,587 @@
+# Sentinel Mini SOC
+
+Student Name: Ubong Emmanuel James  
+Programme: Tech4Youth Cybersecurity (Capstone)
+
+&nbsp;
+
+> A small security guard for your Windows computers.
+> It checks them every 4 hours, gives each one a score out of 100, and tells you what to fix first.
+
+&nbsp;
+
+---
+
+## About the project
+
+&nbsp;
+
+Big companies have a **SOC** (Security Operations Centre).
+
+A room full of screens. People watching alerts all day. Coffee everywhere.
+
+Small offices, schools and churches don't have that.
+
+They have one IT person who is also fixing the printer, resetting passwords and explaining for the third time that "the internet is not the blue E".
+
+&nbsp;
+
+**Sentinel is a mini SOC for that one IT person.**
+
+&nbsp;
+
+It has two parts:
+
+&nbsp;
+
+**1. The Collector** (PowerShell)
+
+Runs quietly on each Windows PC every 4 hours.
+
+It looks around and writes down what it sees: firewall, antivirus, updates, admin accounts, open ports, failed sign-ins, disk space and more.
+
+It **only reads**. It never changes a setting. It's a guard, not a mechanic.
+
+&nbsp;
+
+**2. The Dashboard** (PHP + MySQL on XAMPP)
+
+Receives those reports, scores each computer out of 100, and shows a simple page:
+
+- 🟢 **80 – 100** → Healthy
+- 🟠 **50 – 79** → Needs attention
+- 🔴 **below 50** → At risk
+
+&nbsp;
+
+Click a computer and it tells you exactly what's wrong, in plain English, worst problem first.
+
+&nbsp;
+
+---
+
+## Objectives
+
+&nbsp;
+
+1. See the security health of every computer **on one page**, without walking to each desk.
+
+2. Catch the classic mistakes early: firewall off, antivirus off, no updates for months, too many admins, Guest account on.
+
+3. Spot attacks in progress, like someone guessing passwords (lots of failed sign-ins).
+
+4. Notice when an important file is secretly changed. Malware loves editing the `hosts` file to send you to fake websites.
+
+5. Build it **safely**: the security tool itself should not become the weak point.
+
+6. Use what we learnt in class: PowerShell, event logs, ports, firewall, Lab 4 performance checks, risk scoring from Lab 5.
+
+&nbsp;
+
+---
+
+## What it checks
+
+&nbsp;
+
+| Check | Why you should care | How bad if failed |
+| --- | --- | --- |
+| Firewall on? | No firewall = gate wide open at 2am | High |
+| Antivirus real-time protection on? | Malware walks in and makes itself at home | Critical |
+| Antivirus definitions older than 7 days? | Old definitions don't know the new criminals | Medium |
+| No Windows update in 30+ days? | Unpatched PCs are the number one way in | High |
+| Guest account enabled? | Anyone can sit down and sign in. No password. Just vibes | High |
+| More than 2 administrators? | Everyone is "admin" until something breaks | Medium |
+| Remote Desktop on? | Favourite door for password guessers and ransomware | Medium |
+| Risky ports open (21, 23, 1433, 3306, 3389, 5900)? | Services other devices can poke at | Medium / High |
+| BitLocker off? | Laptop stolen = every file stolen | Medium |
+| Failed sign-ins in 24 hours? | 1–4 is probably typos. 5+ is somebody guessing passwords | Low / High |
+| Disk or memory below 15% free? | Slow PC, crashes, failed updates | Medium / Low |
+| Not restarted in 14+ days? | Updates are waiting. Restart is not a suggestion | Low |
+| `hosts` file changed? | Classic malware trick to redirect websites | High |
+
+&nbsp;
+
+**Score = 100 minus points.**
+
+Critical = -25 &nbsp;·&nbsp; High = -15 &nbsp;·&nbsp; Medium = -8 &nbsp;·&nbsp; Low = -3
+
+&nbsp;
+
+---
+
+## Implement steps
+
+&nbsp;
+
+You need: a Windows PC, **XAMPP** (Apache + MySQL), and about **15 minutes**.
+
+I did the whole install from the terminal. We are CLI people here.
+
+Every command below runs in **PowerShell as Administrator**, in **one window**. Don't close it halfway, some steps remember things from earlier steps.
+
+&nbsp;
+
+### Step 1 — Unzip and copy the dashboard into XAMPP
+
+&nbsp;
+
+```powershell
+cd $env:USERPROFILE\Downloads
+Expand-Archive .\Sentinel_v1.zip -DestinationPath .\Sentinel_v1 -Force
+Test-Path C:\xampp\htdocs\sentinel
+```
+
+If that last line says `False`, copy:
+
+```powershell
+Copy-Item .\Sentinel_v1\sentinel\dashboard C:\xampp\htdocs\sentinel -Recurse
+dir C:\xampp\htdocs\sentinel
+```
+
+If it says `True`, an old copy is there. Remove it first with `Remove-Item C:\xampp\htdocs\sentinel -Recurse -Force`, or the new files end up in a folder inside a folder.
+
+&nbsp;
+
+### Step 2 — Start the engines
+
+&nbsp;
+
+Open **XAMPP Control Panel** → **Start** Apache and MySQL. Both turn green.
+
+&nbsp;
+
+### Step 3 — Make strong secrets (no `password123` here, we have a reputation)
+
+&nbsp;
+
+```powershell
+$dbpass = -join ((48..57)+(65..90)+(97..122) | Get-Random -Count 24 | % {[char]$_})
+$token  = -join ((48..57)+(65..90)+(97..122) | Get-Random -Count 40 | % {[char]$_})
+"DB password length: $($dbpass.Length)   Token length: $($token.Length)"
+```
+
+Expect `24` and `40`. The secrets stay in this window's memory. Nobody sees them. Not even you.
+
+&nbsp;
+
+### Step 4 — Put the secrets into the files
+
+&nbsp;
+
+```powershell
+$dir = 'C:\xampp\htdocs\sentinel'
+(Get-Content "$dir\config.php" -Raw).Replace("'ChangeThisPassword!'", "'$dbpass'").Replace("'ChangeThisToken-UseALongRandomValue'", "'$token'") | Set-Content "$dir\config.php" -NoNewline -Encoding ASCII
+(Get-Content "$dir\install.sql" -Raw).Replace("'ChangeThisPassword!'", "'$dbpass'") | Set-Content "$dir\install.sql" -NoNewline -Encoding ASCII
+Select-String -Path "$dir\config.php","$dir\install.sql" -Pattern 'ChangeThis'
+```
+
+The last line must print **nothing**. That means no placeholder is left behind.
+
+Why `-Encoding ASCII`? PowerShell 5's "UTF8" adds an invisible mark at the start of the file, and PHP would print it on the page. Small thing. Big headache.
+
+&nbsp;
+
+### Step 5 — Create the database (no phpMyAdmin needed)
+
+&nbsp;
+
+```powershell
+cmd /c "C:\xampp\mysql\bin\mysql.exe -u root < C:\xampp\htdocs\sentinel\install.sql"
+& C:\xampp\mysql\bin\mysql.exe -u root -e "SHOW TABLES FROM sentinel; SELECT user,host FROM mysql.user WHERE user='sentinel';"
+```
+
+Expect 4 tables (`baselines`, `findings`, `machines`, `reports`) and a user `sentinel` on `localhost`.
+
+Then delete `install.sql`. It now holds your password and has no business sitting in a web folder:
+
+```powershell
+Remove-Item "$dir\install.sql"
+Test-Path "$dir\install.sql"
+```
+
+Must print `False`.
+
+&nbsp;
+
+### Step 6 — Check the dashboard
+
+&nbsp;
+
+```powershell
+Start-Process http://localhost/sentinel
+```
+
+You should see **"No machines yet"**. Empty, but alive. → [screenshot 02](screenshots/02_dashboard_empty.png)
+
+&nbsp;
+
+### Step 7 — Install the collector
+
+&nbsp;
+
+```powershell
+cd $env:USERPROFILE\Downloads\Sentinel_v1\sentinel\collector
+Get-ChildItem *.ps1 | Unblock-File
+powershell -ExecutionPolicy Bypass -File .\Install-Sentinel.ps1 -Token $token
+```
+
+This creates `C:\Sentinel` (only Administrators and SYSTEM can open it), schedules the collector every 4 hours as SYSTEM, and runs it once.
+
+Expect: `Sent to dashboard: score XX (...), N findings` and `0 sections had errors`. → [screenshot 03](screenshots/03_collector_installed_score81.png)
+
+&nbsp;
+
+### Step 8 — Refresh
+
+&nbsp;
+
+Your computer appears with its score. Don't take it personally. Nobody scores 100 on day one.
+
+&nbsp;
+
+---
+
+## What happened on my laptop
+
+&nbsp;
+
+I installed Sentinel on my own laptop (Windows 11 Pro, build 26300) on 1 December 2026.
+
+It found a real problem in its **own** server within 2 minutes. I'll take that.
+
+&nbsp;
+
+| Time | Score | What happened |
+| --- | --- | --- |
+| 18:02 | 81 🟢 | First scan, run by me during install |
+| 18:03 | 78 🟠 | First scheduled scan (runs as SYSTEM). Memory dipped under 15%, one more Low finding |
+| 18:11 | **89** 🟢 | After I fixed the MySQL finding below |
+
+&nbsp;
+
+### The finding: my database was open to the whole network
+
+&nbsp;
+
+Sentinel flagged: **"Port 3306 open to the whole network (MySQL / MariaDB database)"** — `mysqld` listening on `:::3306`. → [screenshot 05](screenshots/05_findings_before_fix.png)
+
+Translation: anyone on the training WiFi could try to log in to my database. And XAMPP's `root` account has no password by default. Not a vibe.
+
+&nbsp;
+
+**The fix (from the terminal):**
+
+```powershell
+$ini = 'C:\xampp\mysql\bin\my.ini'
+Copy-Item $ini "$ini.bak"
+(Get-Content $ini -Raw) -replace '(?m)^[ \t]*#[ \t]*bind-address="127\.0\.0\.1"', 'bind-address="127.0.0.1"' | Set-Content $ini -NoNewline -Encoding ASCII
+```
+
+The safe setting was already in the file, just switched off with a `#`. I removed the `#`, kept a backup, and restarted MySQL in the XAMPP panel.
+
+&nbsp;
+
+**The proof:**
+
+```powershell
+Get-NetTCPConnection -LocalPort 3306 -State Listen | Select-Object LocalAddress, LocalPort
+```
+
+Now only `127.0.0.1  3306`. Local only. → [screenshot 07](screenshots/07_mysql_now_local_only.png)
+
+Re-scan → the finding is gone, score **89, Healthy**. → [screenshot 09](screenshots/09_dashboard_after_fix_healthy.png)
+
+&nbsp;
+
+Find it. Fix it. Prove it. That's the whole job.
+
+&nbsp;
+
+---
+
+## Live demo: 3 attacks, 3 detections
+
+&nbsp;
+
+I tested all three on my own laptop. Every test followed the same rule:
+
+**check first → back up → attack → detect → restore → prove it's back to normal.**
+
+No guessing. If a check didn't match, I stopped.
+
+&nbsp;
+
+First, a small helper that starts a scan and **waits until it has really finished** (no blind "sleep 30 and hope"):
+
+```powershell
+function Invoke-SentinelScan {
+    $before = (Get-ScheduledTaskInfo -TaskName 'Sentinel Collector').LastRunTime
+    Start-ScheduledTask -TaskName 'Sentinel Collector'
+    $i = 0
+    do {
+        Start-Sleep 2; $i++
+        $state = (Get-ScheduledTask -TaskName 'Sentinel Collector').State
+        $info  = Get-ScheduledTaskInfo -TaskName 'Sentinel Collector'
+    } while (($state -eq 'Running' -or $info.LastRunTime -eq $before) -and $i -lt 60)
+    Start-Sleep 1
+    $info = Get-ScheduledTaskInfo -TaskName 'Sentinel Collector'
+    "Scan finished: $($info.LastRunTime.ToString('yyyy-MM-dd HH:mm:ss'))   Result code: $($info.LastTaskResult)   State: $((Get-ScheduledTask -TaskName 'Sentinel Collector').State)"
+    Get-Content C:\Sentinel\Logs\collector.log -Tail 1
+}
+```
+
+`Result code: 0` = success.
+
+(Fun fact: my first version printed `267009`. That's Windows for "still running". The helper read the result a split second too early. Fixed by reading it again after the task finishes. Even the helper got audited.)
+
+&nbsp;
+
+### Demo 1 — Malware edits the hosts file 🕵️
+
+&nbsp;
+
+**Before:** confirm the stored fingerprint matches the real file, and the file ends cleanly.
+
+```powershell
+$hosts = "$env:windir\System32\drivers\etc\hosts"
+& C:\xampp\mysql\bin\mysql.exe -u root -e "SELECT path, sha256 FROM sentinel.baselines;"
+(Get-FileHash $hosts -Algorithm SHA256).Hash.ToLower()
+```
+
+Both hashes must be identical.
+
+&nbsp;
+
+**Back up, and prove the backup is identical:**
+
+```powershell
+$orig = (Get-FileHash $hosts -Algorithm SHA256).Hash
+$bak  = 'C:\Sentinel\hosts.backup'
+Copy-Item $hosts $bak
+(Get-FileHash $bak -Algorithm SHA256).Hash -eq $orig
+```
+
+Must print `True`.
+
+&nbsp;
+
+**Attack:**
+
+```powershell
+Add-Content -Path $hosts -Value '127.0.0.1 example-bank.test' -Encoding ASCII
+[System.Net.Dns]::GetHostAddresses('example-bank.test') | Select-Object -ExpandProperty IPAddressToString
+```
+
+Prints `127.0.0.1`, so the redirect really works. (`.test` is a reserved name that never exists on the internet, so no real website is harmed.) → [screenshot 10](screenshots/10_demo1_hosts_tampered.png)
+
+&nbsp;
+
+**Detect:** `Invoke-SentinelScan` → score drops to **71**, and a red **High: "Protected file changed: hosts"** card sits at the top. → [screenshot 12](screenshots/12_demo1_alert_dashboard.png)
+
+&nbsp;
+
+**Restore and prove:**
+
+```powershell
+Copy-Item $bak $hosts -Force
+(Get-FileHash $hosts -Algorithm SHA256).Hash -eq $orig
+ipconfig /flushdns
+```
+
+Must print `True`. Re-scan → back to **89**. → [screenshot 15](screenshots/15_demo1_recovered_healthy.png)
+
+Why restore from a backup instead of deleting the line? Deleting can leave an extra blank line. Different bytes = different fingerprint = alert never clears.
+
+&nbsp;
+
+### Demo 2 — Someone switches off the firewall 🏖️
+
+&nbsp;
+
+My first plan was to switch off the **Public** profile. Then I checked: on my laptop, Public protects a real network adapter. Switching it off, even for a minute, is a real risk. A security test should not create a security problem.
+
+So I used the **Domain** profile. It only applies to PCs joined to a company domain, and mine isn't. Zero real exposure, same alert.
+
+&nbsp;
+
+**Before:**
+
+```powershell
+(Get-CimInstance Win32_ComputerSystem).PartOfDomain
+Get-NetConnectionProfile | Select-Object InterfaceAlias, NetworkCategory
+```
+
+Must be `False`, and no adapter may show `DomainAuthenticated`.
+
+&nbsp;
+
+**Attack and verify:**
+
+```powershell
+Set-NetFirewallProfile -Profile Domain -Enabled False
+Get-NetFirewallProfile | Select-Object Name, Enabled
+```
+
+Domain `False`, Private and Public still `True`. → [screenshot 17](screenshots/17_demo2_domain_firewall_off.png)
+
+&nbsp;
+
+**Detect:** `Invoke-SentinelScan` → **74**, red **High: "Firewall is OFF for the Domain network profile"**. → [screenshot 19](screenshots/19_demo2_alert_dashboard.png)
+
+&nbsp;
+
+**Restore:**
+
+```powershell
+Set-NetFirewallProfile -Profile Domain -Enabled True
+Get-NetFirewallProfile | Select-Object Name, Enabled
+```
+
+All three `True`. Re-scan → **89**. → [screenshot 21](screenshots/21_demo2_clean_scan.png)
+
+&nbsp;
+
+### Demo 3 — Someone guesses passwords 🔐
+
+&nbsp;
+
+**Before:** make sure the target account does **not** exist, so nobody gets locked out.
+
+```powershell
+Get-LocalUser -Name testuser -ErrorAction SilentlyContinue
+(Get-WinEvent -FilterHashtable @{LogName='Security'; Id=4625; StartTime=(Get-Date).AddHours(-24)} -ErrorAction SilentlyContinue).Count
+```
+
+The first line must print nothing. The second is the current count of failed sign-ins (event 4625).
+
+&nbsp;
+
+**Attack:** run this a few times and type a wrong password each time:
+
+```powershell
+runas /user:$env:COMPUTERNAME\testuser cmd
+```
+
+Each one answers `1326: The user name or password is incorrect.` and Windows writes event 4625. → [screenshot 22](screenshots/22_demo3_failed_signins.png)
+
+&nbsp;
+
+**Detect:** at 5 or more in 24 hours, `Invoke-SentinelScan` → red **High: "6 failed sign-in attempts in the last 24 hours. Most targeted: testuser (6)"**. → [screenshot 24](screenshots/24_demo3_alert_dashboard.png)
+
+&nbsp;
+
+**Restore:** there isn't one, on purpose. The events age out after 24 hours.
+
+I did **not** clear the Security log. Clearing logs is exactly what attackers do to hide, Windows records it (event 1102), and it destroys real evidence. The alert stays until the evidence expires. Just like a real SOC.
+
+&nbsp;
+
+### The scoreboard
+
+&nbsp;
+
+| Demo | Attack | Caught as | Back to normal |
+| --- | --- | --- | --- |
+| 1. Hosts file | Redirect added and proven working | High, score 71 | ✅ Hash identical, score 89 |
+| 2. Firewall | Domain profile switched off | High, score 74 | ✅ All profiles on, score 89 |
+| 3. Password guessing | 6 failed sign-ins | High, score 74 | ⏳ Ages out after 24 hours |
+
+&nbsp;
+
+All 24 screenshots are in the [`screenshots`](screenshots) folder, numbered in order.
+
+&nbsp;
+
+---
+
+## How I kept it safe
+
+&nbsp;
+
+A security tool that gets hacked is just an expensive way of helping the hacker. So:
+
+&nbsp;
+
+- **Secret token** — the collector must send the right token, or the dashboard says 401 and moves on with its life.
+- **No default secrets** — reports are refused until you set your own long token.
+- **Size limit** — reports bigger than 512 KB are rejected. No one is flooding my server with a 2 GB "report".
+- **Safe database queries** — prepared statements everywhere, so no SQL injection.
+- **Safe display** — every piece of text from a report is escaped before showing, so no sneaky scripts in the page.
+- **Locked door** — the dashboard only opens from this computer and the VirtualBox lab network.
+- **Least privilege** — the database account can only read and write Sentinel's tables. Not root. Never root.
+- **Private reports** — `C:\Sentinel` (with the token and reports) can only be opened by Administrators and SYSTEM.
+- **Read-only collector** — it looks, it never touches.
+
+&nbsp;
+
+### Why the real dashboard is NOT online
+
+&nbsp;
+
+Because it lists every weak spot on every computer.
+
+Putting that on the internet is like printing your house keys on a T-shirt.
+
+&nbsp;
+
+So it runs in 3 layers:
+
+| Where | What | Who can see it |
+| --- | --- | --- |
+| My PC (XAMPP) | The real Sentinel with real data | Only me |
+| GitHub | The code and this README (no real passwords or tokens) | Anyone |
+| Online demo (coming soon) | A read-only copy with **fake** demo machines | Anyone |
+
+&nbsp;
+
+---
+
+## Your Recommendations for use
+
+&nbsp;
+
+- **Start small.** One PC first. Then your VMs. Then the office. Don't install on 50 machines on day one and then wonder why your weekend disappeared.
+
+- **Fix the reds first.** Critical and High findings before anything else. A Low "please restart" can wait till Friday.
+
+- **Look at it daily.** A dashboard nobody opens is just a very nice screensaver.
+
+- **"Not reporting" = collector stopped.** If a machine hasn't reported in 8 hours, the dashboard flags it. Find out why. Sometimes it's a switched-off laptop. Sometimes it's not.
+
+- **Use "Accept new baseline" carefully.** Only after you've confirmed a file change was you (or a real update), not malware.
+
+- **Keep it private.** Never put the real dashboard on the open internet. Show people the demo instead.
+
+- **Keep the token secret.** Treat it like an ATM PIN. Don't paste it in the class WhatsApp group. I know you.
+
+- **Only monitor machines you're allowed to.** Your own, your lab, or ones your organisation asked you to manage.
+
+&nbsp;
+
+---
+
+## What's next
+
+&nbsp;
+
+**Still open on my own laptop (I'm not hiding them):**
+
+- **BitLocker is off** (Medium). Turning it on is a calm-day job: the recovery key must be saved safely first, or I lock myself out of my own laptop.
+- **XAMPP's MySQL `root` has no password.** It's no longer reachable from the network, but any program on the PC could still use it. Next fix.
+- **My WiFi is set to "Private"** on a shared training network. It should be "Public". Also next.
+
+&nbsp;
+
+**Coming versions:**
+
+- **v2 — AI analyst:** a plain-English explanation and fix plan for each machine, with names and usernames hidden before anything is sent.
+- **v3 — More eyes:** Nmap scans, Snort alerts, Wireshark summaries, and a Linux collector for Kali and Ubuntu.
+
+&nbsp;
+
+---
+
+&nbsp;
+
+*Built with PowerShell, PHP, MySQL, a lot of checking, and one unused firewall profile switched off for about two minutes. For science.*
