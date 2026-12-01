@@ -1,7 +1,7 @@
 # Sentinel Mini SOC
 
-Student Name: Ubong Emmanuel James  
-Programme: Tech4Youth Cybersecurity (Capstone)
+Author: Ubong Emmanuel James  
+Independent project
 
 &nbsp;
 
