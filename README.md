@@ -74,7 +74,7 @@ Click a computer and it tells you exactly what's wrong, in plain English, worst 
 
 5. Build it **safely**: the security tool itself should not become the weak point.
 
-6. Use what we learnt in class: PowerShell, event logs, ports, firewall, Lab 4 performance checks, risk scoring from Lab 5.
+6. Put core Windows security skills to work: PowerShell, event logs, ports, firewall, performance checks and risk scoring.
 
 &nbsp;
 

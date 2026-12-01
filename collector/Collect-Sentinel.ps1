@@ -186,7 +186,7 @@ $logons = Try-Section 'logons' {
 } ([ordered]@{ available = $false })
 
 # ---------------------------------------------------------------------------
-# 9. Memory and disk (from Lab 4)
+# 9. Memory and disk
 # ---------------------------------------------------------------------------
 $resources = Try-Section 'resources' {
     $disks = @(Get-CimInstance Win32_LogicalDisk -Filter 'DriveType=3' | Where-Object { $_.Size -gt 0 } | ForEach-Object {

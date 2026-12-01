@@ -150,7 +150,7 @@ function evaluate_report(array $r, array $baseline): array {
         }
     }
 
-    // --- Resources (from Lab 4) ----------------------------------------------
+    // --- Resources (disk and memory) -----------------------------------------
     $res = $r['resources'] ?? [];
     foreach (($res['disk'] ?? []) as $dk) {
         $pct = $dk['free_pct'] ?? null;
