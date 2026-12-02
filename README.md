@@ -661,6 +661,34 @@ I also tested the upgrade path: new code with an old config still accepts report
 
 &nbsp;
 
+### Then I did it for real on my own laptop
+
+&nbsp;
+
+Tests are nice. My actual machine is nicer. Here's what happened (2 Dec 2026, 5am, because apparently that's when security happens):
+
+&nbsp;
+
+1. Downloaded v1.1 from GitHub and **checked the file fingerprints (SHA-256)** before using anything. Trust, but verify.
+2. Backed up the old version first. Always.
+3. Added the 2 new tables as MySQL root.
+4. Copied the new files **without touching my config.php** (my real passwords live there).
+5. Created my admin account. Signed in. ✅
+6. Gave CLIENT04 its own token. It went straight into the collector's config **without ever showing on screen**.
+7. Ran a scan → it reported in with its **new** token.
+8. Switched off the old shared token, then attacked my own dashboard with it → **401. Refused.** 🔒
+9. Ran another scan → new token still works.
+
+&nbsp;
+
+Old key dead. New key works. That's the whole point. → [screenshot 28](screenshots/28_v1.1_signed_in.png), [screenshot 29](screenshots/29_v1.1_token_proof.png)
+
+&nbsp;
+
+One funny moment: Chrome tried to sign me in as `root` with my phpMyAdmin password, because both live on `localhost`. Sentinel said no, with the same boring message it gives everyone. Even my own browser doesn't get special treatment.
+
+&nbsp;
+
 Upgrading from v1.0? Run `upgrade_v1_1.sql` once as MySQL root, then **delete it** from the web folder. Then create your admin, give each PC its own token, and set `ALLOW_SHARED_TOKEN = false` in `config.php` once every PC has switched.
 
 &nbsp;
