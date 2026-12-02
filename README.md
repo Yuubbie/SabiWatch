@@ -568,8 +568,14 @@ So it runs in 3 layers:
 **Still open on my own laptop (I'm not hiding them):**
 
 - **BitLocker is off** (Medium). Turning it on is a calm-day job: the recovery key must be saved safely first, or I lock myself out of my own laptop.
-- **XAMPP's MySQL `root` has no password.** It's no longer reachable from the network, but any program on the PC could still use it. Next fix.
-- **My WiFi is set to "Private"** on a shared training network. It should be "Public". Also next.
+- **My WiFi is set to "Private"** on a shared training network. It should be "Public". Next fix.
+- **XAMPP itself is out of date** (phpMyAdmin 5.2.0, latest 5.2.3; OpenSSL 1.1.1 is no longer supported). Low risk now that everything is local-only, but it's on the list.
+
+&nbsp;
+
+**Fixed after the demos:**
+
+- **XAMPP's MySQL `root` had no password**, and phpMyAdmin logged anyone straight in as root. Now all 3 root accounts and the `pma` helper have strong passwords, phpMyAdmin shows a login page, blank passwords are refused, and the default cookie secret `'xampp'` is replaced. Tested: no password → "Access denied", real password → in.
 
 &nbsp;
 
