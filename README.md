@@ -6,7 +6,8 @@ Independent project
 &nbsp;
 
 > A small security guard for your Windows computers.
-> It checks them every 4 hours, gives each one a score out of 100, and tells you what to fix first.
+> It checks them every 4 hours, gives each one a score out of 100, tells you what to fix first,
+> and texts your phone when something serious happens.
 
 &nbsp;
 
@@ -38,7 +39,7 @@ They have one IT person who is also fixing the printer, resetting passwords and 
 
 &nbsp;
 
-It has two parts:
+It has three parts:
 
 &nbsp;
 
@@ -63,6 +64,14 @@ Receives those reports, scores each computer out of 100, and shows a simple page
 &nbsp;
 
 Click a computer and it tells you exactly what's wrong, in plain English, worst problem first.
+
+&nbsp;
+
+**3. The Alerts** (Telegram)
+
+Something serious happens, like a firewall switched off or someone guessing passwords, and SabiWatch texts my phone. No need to stare at the dashboard all day.
+
+Because nobody is watching a dashboard at 2am. 😴
 
 &nbsp;
 
