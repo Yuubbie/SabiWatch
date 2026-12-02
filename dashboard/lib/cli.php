@@ -98,7 +98,7 @@ switch ($cmd) {
 
     case 'test-alert':
         if (!alerts_enabled()) fail('alerts are off: TELEGRAM_BOT_TOKEN and TELEGRAM_CHAT_ID in config.php are empty or not valid');
-        send_alert('Sentinel test alert from ' . gethostname() . ' at ' . now_str() . '. If you can read this, alerts work.')
+        send_alert('SabiWatch test alert from ' . gethostname() . ' at ' . now_str() . '. If you can read this, alerts work.')
             ? out('Test alert sent. Check Telegram.')
             : fail('Telegram refused or could not be reached. Details are in the PHP error log (the token is never written there).');
         break;

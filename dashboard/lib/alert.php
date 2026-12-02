@@ -155,7 +155,7 @@ function alerts_after_report(string $host, bool $isDemo, array $previousCodes, a
         return;
     }
     if (alert_clear('stale:' . $host)) {
-        send_alert("Sentinel: $host is reporting again. Score $score.");
+        send_alert("SabiWatch: $host is reporting again. Score $score.");
     }
     $new = [];
     foreach ($findings as $f) {
@@ -165,7 +165,7 @@ function alerts_after_report(string $host, bool $isDemo, array $previousCodes, a
     }
     if ($new) {
         $label = ['green' => 'Healthy', 'amber' => 'Needs attention', 'red' => 'At risk'][$status] ?? $status;
-        send_alert("Sentinel alert: $host\n" . implode("\n", $new) . "\nScore $score ($label). Details on the dashboard.");
+        send_alert("SabiWatch alert: $host\n" . implode("\n", $new) . "\nScore $score ($label). Details on the dashboard.");
     }
 }
 
@@ -176,7 +176,7 @@ function check_stale(): int {
     foreach (q('SELECT hostname, last_seen FROM machines WHERE is_demo = 0 AND last_seen < ?', [$cut])->fetchAll() as $m) {
         // 10 years = "until it reports again" (cleared in alerts_after_report)
         if (alert_once('stale:' . $m['hostname'], 5256000,
-            "Sentinel: {$m['hostname']} has not reported since {$m['last_seen']}. The collector may be stopped, or the computer is off or offline.")) {
+            "SabiWatch: {$m['hostname']} has not reported since {$m['last_seen']}. The collector may be stopped, or the computer is off or offline.")) {
             $sent++;
         }
     }

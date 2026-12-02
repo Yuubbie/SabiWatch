@@ -1,4 +1,4 @@
-# Sentinel Mini SOC
+# SabiWatch
 
 Author: Ubong Emmanuel James  
 Independent project
@@ -7,6 +7,14 @@ Independent project
 
 > A small security guard for your Windows computers.
 > It checks them every 4 hours, gives each one a score out of 100, and tells you what to fix first.
+
+&nbsp;
+
+**Why "SabiWatch"?** *Sabi* is Pidgin for **to know**. SabiWatch is the watch that knows what's wrong with your computers.
+
+It started life as **Sentinel**. Then I remembered Microsoft Sentinel and SentinelOne exist, and I didn't fancy explaining the difference in every class. 😄
+
+So you'll still see "Sentinel" in a few places: the `C:\Sentinel` folder, the "Sentinel Collector" task, the script names, the database and my older screenshots. That's on purpose. Renaming those would break every computer that already runs it.
 
 &nbsp;
 
@@ -26,7 +34,7 @@ They have one IT person who is also fixing the printer, resetting passwords and 
 
 &nbsp;
 
-**Sentinel is a mini SOC for that one IT person.**
+**SabiWatch is a mini SOC for that one IT person.**
 
 &nbsp;
 
@@ -128,16 +136,16 @@ Every command below runs in **PowerShell as Administrator**, in **one window**. 
 
 &nbsp;
 
-### Step 1 — Download Sentinel and copy the dashboard into XAMPP
+### Step 1 — Download SabiWatch and copy the dashboard into XAMPP
 
 &nbsp;
 
 ```powershell
 cd $env:USERPROFILE\Downloads
 [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
-Invoke-WebRequest https://github.com/Yuubbie/Sentinel-Mini-SOC/archive/refs/heads/main.zip -OutFile .\Sentinel.zip -UseBasicParsing
-Expand-Archive .\Sentinel.zip -DestinationPath .\Sentinel -Force
-$src = "$env:USERPROFILE\Downloads\Sentinel\Sentinel-Mini-SOC-main"
+Invoke-WebRequest https://github.com/Yuubbie/SabiWatch/archive/refs/heads/main.zip -OutFile .\SabiWatch.zip -UseBasicParsing
+Expand-Archive .\SabiWatch.zip -DestinationPath .\SabiWatch -Force
+$src = "$env:USERPROFILE\Downloads\SabiWatch\SabiWatch-main"
 Test-Path C:\xampp\htdocs\sentinel
 ```
 
@@ -244,7 +252,7 @@ Start-Process http://localhost/sentinel
 
 You get the **Sign in** page. Sign in. You should see **"No machines yet"**. Empty, but alive. → [screenshot 02](screenshots/02_dashboard_empty.png)
 
-Chrome might offer a saved phpMyAdmin login here (same `localhost`). Clear it and type your Sentinel one.
+Chrome might offer a saved phpMyAdmin login here (same `localhost`). Clear it and type your SabiWatch one.
 
 &nbsp;
 
@@ -292,9 +300,9 @@ Before publishing these steps, I ran the database and dashboard part on a **bran
 &nbsp;
 
 - **HTTPS** (do this before adding other PCs): see *Turning on HTTPS* below.
-- **Telegram alerts:** see *v1.2: Sentinel texts me now* below. Create a bot with the real `@BotFather` (blue tick!), then put the token in with a hidden prompt, exactly like the admin password above. Never paste it in a browser.
+- **Telegram alerts:** see *v1.2: SabiWatch texts me now* below. Create a bot with the real `@BotFather` (blue tick!), then put the token in with a hidden prompt, exactly like the admin password above. Never paste it in a browser.
 - **More PCs:** run `add-pc <THATPCNAME>` here, copy the `collector` folder to that PC, and install it there with that token and `-ServerUrl https://<this-pc>/sentinel/ingest.php`.
-- **Clean up** the download when you're done: `Remove-Item "$env:USERPROFILE\Downloads\Sentinel", "$env:USERPROFILE\Downloads\Sentinel.zip" -Recurse`
+- **Clean up** the download when you're done: `Remove-Item "$env:USERPROFILE\Downloads\SabiWatch", "$env:USERPROFILE\Downloads\SabiWatch.zip" -Recurse`
 
 &nbsp;
 
@@ -304,7 +312,7 @@ Before publishing these steps, I ran the database and dashboard part on a **bran
 
 &nbsp;
 
-I installed Sentinel on my own laptop (Windows 11 Pro, build 26300) on 1 December 2026.
+I installed SabiWatch on my own laptop (Windows 11 Pro, build 26300) on 1 December 2026.
 
 It found a real problem in its **own** server within 2 minutes. I'll take that.
 
@@ -322,7 +330,7 @@ It found a real problem in its **own** server within 2 minutes. I'll take that.
 
 &nbsp;
 
-Sentinel flagged: **"Port 3306 open to the whole network (MySQL / MariaDB database)"** — `mysqld` listening on `:::3306`. → [screenshot 05](screenshots/05_findings_before_fix.png)
+SabiWatch flagged: **"Port 3306 open to the whole network (MySQL / MariaDB database)"** — `mysqld` listening on `:::3306`. → [screenshot 05](screenshots/05_findings_before_fix.png)
 
 Translation: anyone on the same WiFi could try to log in to my database. And XAMPP's `root` account has no password by default. Not a vibe.
 
@@ -743,17 +751,17 @@ Old key dead. New key works. That's the whole point. → [screenshot 28](screens
 
 &nbsp;
 
-One funny moment: Chrome tried to sign me in as `root` with my phpMyAdmin password, because both live on `localhost`. Sentinel said no, with the same boring message it gives everyone. Even my own browser doesn't get special treatment.
+One funny moment: Chrome tried to sign me in as `root` with my phpMyAdmin password, because both live on `localhost`. SabiWatch said no, with the same boring message it gives everyone. Even my own browser doesn't get special treatment.
 
 &nbsp;
 
 ---
 
-## v1.2: Sentinel texts me now 📱
+## v1.2: SabiWatch texts me now 📱
 
 &nbsp;
 
-A dashboard only helps if someone is looking at it. I'm not looking at it at 2am. So now Sentinel sends me a Telegram message when something important happens.
+A dashboard only helps if someone is looking at it. I'm not looking at it at 2am. So now SabiWatch sends me a Telegram message when something important happens.
 
 &nbsp;
 
@@ -761,10 +769,10 @@ A dashboard only helps if someone is looking at it. I'm not looking at it at 2am
 
 | What happened | Example message |
 | --- | --- |
-| A **new** High or Critical problem on a PC | `Sentinel alert: CLIENT04 - HIGH: Firewall is OFF for the Public network profile` |
-| A PC stopped reporting | `Sentinel: PC7 has not reported since ...` |
-| ...and when it comes back | `Sentinel: PC7 is reporting again.` |
-| A PC's token used to pretend to be another PC | `Sentinel SECURITY: the token for SERVER01 was used to send a report pretending to be CLIENT04` |
+| A **new** High or Critical problem on a PC | `SabiWatch alert: CLIENT04 - HIGH: Firewall is OFF for the Public network profile` |
+| A PC stopped reporting | `SabiWatch: PC7 has not reported since ...` |
+| ...and when it comes back | `SabiWatch: PC7 is reporting again.` |
+| A PC's token used to pretend to be another PC | `SabiWatch SECURITY: the token for SERVER01 was used to send a report pretending to be CLIENT04` |
 | Reports with a wrong token | max **one** message per hour, so a script can't spam my phone |
 | My dashboard account got locked | `...locked after 5 wrong passwords. If that was not you, someone is guessing.` |
 
@@ -799,10 +807,10 @@ C:\xampp\php\php.exe lib\cli.php check-stale     # run every hour by a scheduled
 &nbsp;
 
 - Created the bot with the **real** BotFather (blue tick). The search showed at least 6 fakes with the same name and picture, all waiting for someone's token. Phishing by look-alike, live.
-- Put the token into Sentinel **without it ever showing on screen** (hidden PowerShell prompt, then the memory wiped).
-- Found my chat ID with Sentinel's own command, so the token never touched my browser.
+- Put the token into SabiWatch **without it ever showing on screen** (hidden PowerShell prompt, then the memory wiped).
+- Found my chat ID with SabiWatch's own command, so the token never touched my browser.
 - First alert landed on my phone. My laptop texted me. I'll be honest, I smiled. → [screenshot 30](screenshots/30_v1.2_first_telegram_alert.png)
-- Then I **rotated the token**: during setup I shared a screenshot where I'd covered the token with a red scribble, and scribbles leak. So I revoked it in BotFather and swapped in a new one. The next test alert went through, which proves Sentinel is on the new token (Telegram would have refused the dead one). → [screenshot 31](screenshots/31_v1.2_token_rotation_and_hourly_check.png)
+- Then I **rotated the token**: during setup I shared a screenshot where I'd covered the token with a red scribble, and scribbles leak. So I revoked it in BotFather and swapped in a new one. The next test alert went through, which proves SabiWatch is on the new token (Telegram would have refused the dead one). → [screenshot 31](screenshots/31_v1.2_token_rotation_and_hourly_check.png)
 - Hourly stale check scheduled as SYSTEM: first run, result **0** (success).
 
 &nbsp;
@@ -820,7 +828,7 @@ Lesson I'm keeping: **to hide a secret in a screenshot, crop it out or use a sol
 
 &nbsp;
 
-Honest limit: if the laptop running Sentinel is itself switched off, nothing can send "I'm off". The stale alert protects the **other** PCs, and catches a broken collector on this one.
+Honest limit: if the laptop running SabiWatch is itself switched off, nothing can send "I'm off". The stale alert protects the **other** PCs, and catches a broken collector on this one.
 
 &nbsp;
 
@@ -846,7 +854,7 @@ A security tool that gets hacked is just an expensive way of helping the hacker.
 - **Safe database queries** — prepared statements everywhere, so no SQL injection.
 - **Safe display** — every piece of text from a report is escaped before showing, so no sneaky scripts in the page.
 - **Locked door** — the dashboard only opens from this computer and the VirtualBox lab network.
-- **Least privilege** — the database account can only read and write Sentinel's tables. Not root. Never root.
+- **Least privilege** — the database account can only read and write SabiWatch's tables. Not root. Never root.
 - **Private reports** — `C:\Sentinel` (with the token and reports) can only be opened by Administrators and SYSTEM.
 - **Read-only collector** — it looks, it never touches.
 
@@ -866,7 +874,7 @@ So it runs in 3 layers:
 
 | Where | What | Who can see it |
 | --- | --- | --- |
-| My PC (XAMPP) | The real Sentinel with real data | Only me |
+| My PC (XAMPP) | The real SabiWatch with real data | Only me |
 | GitHub | The code and this README (no real passwords or tokens) | Anyone |
 | Online demo (coming soon) | A read-only copy with **fake** demo machines | Anyone |
 
@@ -914,12 +922,12 @@ So it runs in 3 layers:
 
 - **XAMPP's MySQL `root` had no password**, and phpMyAdmin logged anyone straight in as root. Now all 3 root accounts and the `pma` helper have strong passwords, phpMyAdmin shows a login page, blank passwords are refused, and the default cookie secret `'xampp'` is replaced. Tested: no password → "Access denied", real password → in.
 
-- **Apache (my web server) was open to every network.** Windows once asked "Allow Apache on public networks?", someone clicked Allow, and it stayed that way: any device on the same public WiFi could open the projects in my web folder. phpMyAdmin and Sentinel were still protected (both only answer this PC).
+- **Apache (my web server) was open to every network.** Windows once asked "Allow Apache on public networks?", someone clicked Allow, and it stayed that way: any device on the same public WiFi could open the projects in my web folder. phpMyAdmin and SabiWatch were still protected (both only answer this PC).
 
     - I checked the Apache log to see who actually connected: 2 outside addresses in 2 weeks. One was a classmate's Linux PC opening my class project during a network lab, the other was my own laptop opening its own IP. No attack.
     - Fix: switched off the two firewall rules **and** made Apache listen on `127.0.0.1` / `::1` only. Two locks, so one mistake can't reopen it.
 
-- **Sentinel went blind on battery.** The dashboard flagged my own laptop as **"not reporting"** after 9 hours. I traced it: Windows creates scheduled tasks with "start only on AC power" by default, so every scan was skipped while I was unplugged. Fixed the task, fixed `Install-Sentinel.ps1`, and the next scan came straight back. → [screenshot 25](screenshots/25_not_reporting_flagged.png), [screenshot 26](screenshots/26_reporting_again.png)
+- **SabiWatch went blind on battery.** The dashboard flagged my own laptop as **"not reporting"** after 9 hours. I traced it: Windows creates scheduled tasks with "start only on AC power" by default, so every scan was skipped while I was unplugged. Fixed the task, fixed `Install-Sentinel.ps1`, and the next scan came straight back. → [screenshot 25](screenshots/25_not_reporting_flagged.png), [screenshot 26](screenshots/26_reporting_again.png)
 
     The tool caught a problem with itself. I'll take it.
 

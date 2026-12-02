@@ -6,7 +6,7 @@
 require_once __DIR__ . '/lib/store.php';
 
 function refused_token_alert(): void {
-    alert_once('badtoken', 60, 'Sentinel security: a report with a wrong or missing token was refused. Either a PC still has an old token, or someone is testing the dashboard. Check the Apache error log for the address. (Max one of these per hour.)');
+    alert_once('badtoken', 60, 'SabiWatch security: a report with a wrong or missing token was refused. Either a PC still has an old token, or someone is testing the dashboard. Check the Apache error log for the address. (Max one of these per hour.)');
 }
 
 header('Content-Type: application/json');
@@ -65,7 +65,7 @@ if ($agent && strcasecmp((string) ($report['host']['name'] ?? ''), (string) $age
     error_log('Sentinel: token for ' . $agent['hostname'] . ' used to send a report for another computer');
     $claimed = (string) ($report['host']['name'] ?? '');
     $claimed = preg_match('/^[A-Za-z0-9._-]{1,64}$/', $claimed) ? $claimed : '(invalid name)';
-    alert_once('misuse:' . $agent['hostname'], 60, "Sentinel SECURITY: the token for {$agent['hostname']} was used to send a report pretending to be $claimed. That token may be stolen. Revoke it: php lib\\cli.php revoke-pc {$agent['hostname']}");
+    alert_once('misuse:' . $agent['hostname'], 60, "SabiWatch SECURITY: the token for {$agent['hostname']} was used to send a report pretending to be $claimed. That token may be stolen. Revoke it: php lib\\cli.php revoke-pc {$agent['hostname']}");
     reply(403, ['ok' => false, 'error' => 'this token belongs to a different computer']);
 }
 

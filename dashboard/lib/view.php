@@ -11,12 +11,12 @@ function page_start(string $title, bool $refresh = true): void {
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <?php if ($refresh): ?><meta http-equiv="refresh" content="120">
-<?php endif; ?><title><?= h($title) ?> · Sentinel</title>
+<?php endif; ?><title><?= h($title) ?> · SabiWatch</title>
 <link rel="stylesheet" href="assets/style.css?v=<?= $cssVer ?>">
 </head>
 <body>
 <header class="top">
-  <a class="brand" href="index.php"><span class="mark" aria-hidden="true"></span>Sentinel</a>
+  <a class="brand" href="index.php"><span class="mark" aria-hidden="true"></span>SabiWatch</a>
   <span class="org">Mini SOC · <?= h(ORG_NAME) ?></span>
   <span class="clock">Updated <?= h(date('j M Y, H:i')) ?></span>
 <?php if ($user): ?>
@@ -31,7 +31,7 @@ function page_end(): void {
     $note = empty($GLOBALS['sentinel_refresh']) ? '' : ' · page refreshes every 2 minutes';
     ?>
 </main>
-<footer class="foot">Sentinel v1.2 · read-only monitoring<?= $note ?></footer>
+<footer class="foot">SabiWatch v1.2 · read-only monitoring<?= $note ?></footer>
 </body>
 </html>
 <?php

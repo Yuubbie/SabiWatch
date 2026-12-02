@@ -1,5 +1,5 @@
 <#
-  Sentinel Mini SOC - installer for the collector
+  SabiWatch (formerly Sentinel) - installer for the collector
   Run in an Administrator PowerShell window, from the folder that contains Collect-Sentinel.ps1:
 
     powershell -ExecutionPolicy Bypass -File .\Install-Sentinel.ps1 -Token $pcToken

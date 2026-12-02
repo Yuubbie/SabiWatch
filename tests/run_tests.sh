@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Sentinel v1.1 security tests + v1.2 Telegram alert tests. Needs: php (with pdo_sqlite), sqlite3 or php, curl.
+# SabiWatch (formerly Sentinel) v1.1 security tests + v1.2 Telegram alert tests. Needs: php (with pdo_sqlite), sqlite3 or php, curl.
 # Runs the dashboard on PHP's built-in server against a throwaway SQLite database.
 set -u
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
@@ -77,7 +77,7 @@ php "$ROOT/dashboard/lib/cli.php" import-demo <(python3 -c 'import json,sys;r=js
 echo "--- v1.2 Telegram alerts"
 msgs() { grep -c -- "$1" "$TGLOG"; }
 check "lockout sends exactly one alert" "$(msgs 'was locked after 5 wrong passwords')" 1
-check "new High findings send an alert" "$(msgs 'Sentinel alert: CLIENT04')" 1
+check "new High findings send an alert" "$(msgs 'SabiWatch alert: CLIENT04')" 1
 check "token used for another PC sends a SECURITY alert" "$(msgs 'pretending to be CLIENT04')" 1
 check "refused tokens: one alert per hour, not one per request" "$(msgs 'wrong or missing token')" 1
 TOKEN9=$(php "$ROOT/dashboard/lib/cli.php" add-pc PC9 | sed -n 2p)
@@ -89,7 +89,7 @@ check "demo machines never send alerts" "$(msgs 'SERVER01-DEMO')" 0
 TOKEN7=$(php "$ROOT/dashboard/lib/cli.php" add-pc PC7 | sed -n 2p)
 R7=$(python3 -c 'import json,sys;r=json.load(open(sys.argv[1]));r.pop("demo",None);r["host"]["name"]="PC7";print(json.dumps(r))' "$ROOT/demo/CLIENT02-DEMO.json")
 post "$TOKEN7" "$R7" >/dev/null; post "$TOKEN7" "$R7" >/dev/null
-check "same problems in the next report: no repeat alert" "$(msgs 'Sentinel alert: PC7')" 1
+check "same problems in the next report: no repeat alert" "$(msgs 'SabiWatch alert: PC7')" 1
 php -r '$p=new PDO(getenv("SENTINEL_TEST_DSN")); $p->exec("UPDATE machines SET last_seen=\"2020-01-01 00:00:00\" WHERE hostname=\"PC7\"");'
 check "check-stale alerts about a silent PC" "$(php "$ROOT/dashboard/lib/cli.php" check-stale)" "Stale check done. Alerts sent: 1"
 check "check-stale does not repeat for the same silence" "$(php "$ROOT/dashboard/lib/cli.php" check-stale)" "Stale check done. Alerts sent: 0"

@@ -1,7 +1,7 @@
 <#
-  Sentinel Mini SOC - collector
+  SabiWatch (formerly Sentinel) - collector
   Reads security and health facts from this Windows computer, saves a JSON report,
-  and sends it to the Sentinel dashboard. READ-ONLY: it never changes any setting.
+  and sends it to the SabiWatch dashboard. READ-ONLY: it never changes any setting.
 
   Normal run (by the scheduled task):  Collect-Sentinel.ps1
   Collect without sending:             Collect-Sentinel.ps1 -NoSend
