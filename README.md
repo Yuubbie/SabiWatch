@@ -577,6 +577,15 @@ So it runs in 3 layers:
 
 - **XAMPP's MySQL `root` had no password**, and phpMyAdmin logged anyone straight in as root. Now all 3 root accounts and the `pma` helper have strong passwords, phpMyAdmin shows a login page, blank passwords are refused, and the default cookie secret `'xampp'` is replaced. Tested: no password → "Access denied", real password → in.
 
+- **Apache (my web server) was open to every network.** Windows once asked "Allow Apache on public networks?", someone clicked Allow, and it stayed that way: any device on the same public WiFi could open the projects in my web folder. phpMyAdmin and Sentinel were still protected (both only answer this PC).
+
+    - I checked the Apache log to see who actually connected: 2 outside addresses in 2 weeks. One was a classmate's Linux PC opening my class project during a network lab, the other was my own laptop opening its own IP. No attack.
+    - Fix: switched off the two firewall rules **and** made Apache listen on `127.0.0.1` / `::1` only. Two locks, so one mistake can't reopen it.
+
+- **Sentinel went blind on battery.** The dashboard flagged my own laptop as **"not reporting"** after 9 hours. I traced it: Windows creates scheduled tasks with "start only on AC power" by default, so every scan was skipped while I was unplugged. Fixed the task, fixed `Install-Sentinel.ps1`, and the next scan came straight back. → [screenshot 25](screenshots/25_not_reporting_flagged.png), [screenshot 26](screenshots/26_reporting_again.png)
+
+    The tool caught a problem with itself. I'll take it.
+
 &nbsp;
 
 **Coming versions:**
