@@ -3,6 +3,7 @@
  * Sentinel - dashboard sign-in, sessions and CSRF protection (v1.1)
  */
 require_once __DIR__ . '/db.php';
+require_once __DIR__ . '/alert.php';
 
 /** Read an optional setting from config.php, with a safe default */
 function cfg(string $name, $default) {
@@ -113,6 +114,7 @@ function attempt_login(string $username, string $password): string {
             $until = date('Y-m-d H:i:s', time() + (int) cfg('LOGIN_LOCK_MINUTES', 15) * 60);
             q('UPDATE users SET failed_logins = 0, locked_until = ? WHERE id = ?', [$until, $u['id']]);
             error_log('Sentinel: account "' . $u['username'] . '" locked after ' . $max . ' failed sign-ins from ' . client_ip());
+            alert_once('lock:' . $u['username'], 15, 'Sentinel SECURITY: dashboard account "' . $u['username'] . '" was locked after ' . $max . ' wrong passwords. If that was not you, someone is guessing.');
         } else {
             q('UPDATE users SET failed_logins = ? WHERE id = ?', [$fails, $u['id']]);
             error_log('Sentinel: failed sign-in for "' . $u['username'] . '" from ' . client_ip());

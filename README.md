@@ -689,6 +689,57 @@ One funny moment: Chrome tried to sign me in as `root` with my phpMyAdmin passwo
 
 &nbsp;
 
+---
+
+## v1.2: Sentinel texts me now 📱
+
+&nbsp;
+
+A dashboard only helps if someone is looking at it. I'm not looking at it at 2am. So now Sentinel sends me a Telegram message when something important happens.
+
+&nbsp;
+
+**What makes it message me:**
+
+| What happened | Example message |
+| --- | --- |
+| A **new** High or Critical problem on a PC | `Sentinel alert: CLIENT04 - HIGH: Firewall is OFF for the Public network profile` |
+| A PC stopped reporting | `Sentinel: PC7 has not reported since ...` |
+| ...and when it comes back | `Sentinel: PC7 is reporting again.` |
+| A PC's token used to pretend to be another PC | `Sentinel SECURITY: the token for SERVER01 was used to send a report pretending to be CLIENT04` |
+| Reports with a wrong token | max **one** message per hour, so a script can't spam my phone |
+| My dashboard account got locked | `...locked after 5 wrong passwords. If that was not you, someone is guessing.` |
+
+&nbsp;
+
+**What it does NOT do:**
+
+- **No spam.** Same problem in the next report? No new message. It only tells me about **new** stuff.
+- **No secrets in the messages.** Only the computer name, the severity and the title. No usernames, no IP addresses, no file paths. Telegram's servers can read bot messages, so they get the minimum.
+- **No "just turn off certificate checks".** The connection to Telegram is checked properly, every time. If the certificate list is missing, it refuses to send rather than send insecurely.
+- **No lost reports.** If Telegram is down, the report still saves. The alert just fails quietly into the error log, and the bot token is never written there.
+- **Demo machines stay quiet.** Fake data doesn't wake anyone up.
+
+&nbsp;
+
+**The bot token stays out of the browser.** Most tutorials tell you to paste `https://api.telegram.org/bot<TOKEN>/getUpdates` into Chrome to find your chat ID. That puts your bot's password in your browser history forever. Mine has a command for it instead:
+
+```powershell
+C:\xampp\php\php.exe lib\cli.php telegram-chat-id
+C:\xampp\php\php.exe lib\cli.php test-alert
+C:\xampp\php\php.exe lib\cli.php check-stale     # run every hour by a scheduled task
+```
+
+&nbsp;
+
+**Tests: 47 passed, 0 failed.** The alert tests use a fake Telegram server that records every message, then check: one message per lockout, no repeat alerts, the per-hour limit, no usernames (I planted one in a report to make sure), demo machines silent, Telegram down → report still saved, and the token never in the logs.
+
+&nbsp;
+
+Honest limit: if the laptop running Sentinel is itself switched off, nothing can send "I'm off". The stale alert protects the **other** PCs, and catches a broken collector on this one.
+
+&nbsp;
+
 Upgrading from v1.0? Run `upgrade_v1_1.sql` once as MySQL root, then **delete it** from the web folder. Then create your admin, give each PC its own token, and set `ALLOW_SHARED_TOKEN = false` in `config.php` once every PC has switched.
 
 &nbsp;

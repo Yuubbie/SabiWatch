@@ -1,6 +1,7 @@
 <?php
 require_once __DIR__ . '/db.php';
 require_once __DIR__ . '/rules.php';
+require_once __DIR__ . '/alert.php';
 
 /**
  * Validate a decoded report, save it, run the rules and record findings.
@@ -44,6 +45,13 @@ function store_report(array $r, string $rawJson): array {
             }
         }
 
+        // Finding codes in this computer's previous report (to alert only on NEW problems)
+        $prevCodes = [];
+        $prev = q('SELECT id FROM reports WHERE machine_id = ? ORDER BY id DESC LIMIT 1', [$mid])->fetch();
+        if ($prev) {
+            $prevCodes = array_column(q('SELECT code FROM findings WHERE report_id = ?', [(int) $prev['id']])->fetchAll(), 'code');
+        }
+
         $findings = evaluate_report($r, $baseline);
         $score    = score_for($findings);
         $status   = status_for($score);
@@ -57,6 +65,11 @@ function store_report(array $r, string $rawJson): array {
         }
         q('UPDATE machines SET last_score = ?, last_status = ? WHERE id = ?', [$score, $status, $mid]);
         $pdo->commit();
+        try {
+            alerts_after_report($host, (bool) $demo, $prevCodes, $findings, $score, $status);
+        } catch (Throwable $e) {
+            error_log('Sentinel: alert failed: ' . $e->getMessage());   // an alert problem never loses a report
+        }
         return ['ok' => true, 'machine_id' => $mid, 'score' => $score, 'status' => $status, 'findings' => count($findings)];
     } catch (Throwable $e) {
         $pdo->rollBack();

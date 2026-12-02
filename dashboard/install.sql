@@ -81,6 +81,12 @@ CREATE TABLE IF NOT EXISTS agents (
   revoked        TINYINT(1)   NOT NULL DEFAULT 0
 );
 
+-- v1.2: remembers which alerts were sent, so the same alert is not sent again and again
+CREATE TABLE IF NOT EXISTS alerts_sent (
+  akey     VARCHAR(100) NOT NULL PRIMARY KEY,
+  sent_at  DATETIME     NOT NULL
+);
+
 -- Least privilege: a dedicated database account for the dashboard,
 -- instead of using MySQL root. Change the password before running,
 -- and put the same password in config.php.

@@ -5,6 +5,6 @@
 </IfModule>
 
 # Never serve the settings or library files directly
-<FilesMatch "^(config\.php|install\.sql|upgrade_v1_1\.sql)$">
+<FilesMatch "^(config\.php|install\.sql|upgrade_v[0-9_]+\.sql)$">
   Require all denied
 </FilesMatch>

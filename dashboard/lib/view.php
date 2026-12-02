@@ -31,7 +31,7 @@ function page_end(): void {
     $note = empty($GLOBALS['sentinel_refresh']) ? '' : ' · page refreshes every 2 minutes';
     ?>
 </main>
-<footer class="foot">Sentinel v1.1 · read-only monitoring<?= $note ?></footer>
+<footer class="foot">Sentinel v1.2 · read-only monitoring<?= $note ?></footer>
 </body>
 </html>
 <?php

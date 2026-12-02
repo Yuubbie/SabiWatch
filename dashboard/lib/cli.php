@@ -7,12 +7,18 @@
  *   php lib\cli.php revoke-pc <COMPUTERNAME>  the token stops working immediately
  *   php lib\cli.php list
  *   php lib\cli.php import-demo <file.json>   loads a demo report (must contain "demo": true)
+ *
+ *   Telegram alerts (v1.2):
+ *   php lib\cli.php telegram-chat-id          shows the chats that messaged your bot (to find your chat ID)
+ *   php lib\cli.php test-alert                sends a test message
+ *   php lib\cli.php check-stale               alerts about computers that stopped reporting (run hourly)
  */
 if (PHP_SAPI !== 'cli') {
     http_response_code(404);
     exit;
 }
 require_once __DIR__ . '/store.php';
+require_once __DIR__ . '/alert.php';
 
 function out(string $s): void { fwrite(STDOUT, $s . PHP_EOL); }
 function fail(string $s): void { fwrite(STDERR, 'ERROR: ' . $s . PHP_EOL); exit(1); }
@@ -74,7 +80,35 @@ switch ($cmd) {
         $res['ok'] ? out("Imported {$r['host']['name']}: score {$res['score']} ({$res['status']})") : fail($res['error']);
         break;
 
+    case 'telegram-chat-id':
+        if (tg('TELEGRAM_BOT_TOKEN') === '') fail('set TELEGRAM_BOT_TOKEN in config.php first');
+        $res = telegram_call('getUpdates', ['limit' => 100], 15);
+        if ($res === null) fail('Telegram did not answer. Check the bot token, the internet connection and the PHP error log.');
+        $seen = [];
+        foreach ($res['result'] ?? [] as $u) {
+            $c = $u['message']['chat'] ?? null;
+            if (!$c || isset($seen[$c['id']])) continue;
+            $seen[$c['id']] = true;
+            $who = trim(($c['first_name'] ?? '') . ' ' . ($c['last_name'] ?? '')) ?: ($c['title'] ?? '?');
+            $user = isset($c['username']) ? ' (@' . $c['username'] . ')' : '';
+            out('Chat ID: ' . $c['id'] . '   from: ' . $who . $user);
+        }
+        if (!$seen) out('No messages yet. Open your bot in Telegram, press Start (or send "hi"), then run this again.');
+        break;
+
+    case 'test-alert':
+        if (!alerts_enabled()) fail('alerts are off: TELEGRAM_BOT_TOKEN and TELEGRAM_CHAT_ID in config.php are empty or not valid');
+        send_alert('Sentinel test alert from ' . gethostname() . ' at ' . now_str() . '. If you can read this, alerts work.')
+            ? out('Test alert sent. Check Telegram.')
+            : fail('Telegram refused or could not be reached. Details are in the PHP error log (the token is never written there).');
+        break;
+
+    case 'check-stale':
+        $n = check_stale();
+        out("Stale check done. Alerts sent: $n");
+        break;
+
     default:
-        out('Usage: php lib\cli.php add-admin <username> | add-pc <COMPUTERNAME> | revoke-pc <COMPUTERNAME> | list | import-demo <file.json>');
+        out('Usage: php lib\cli.php add-admin <username> | add-pc <COMPUTERNAME> | revoke-pc <COMPUTERNAME> | list | import-demo <file.json> | telegram-chat-id | test-alert | check-stale');
         exit(1);
 }

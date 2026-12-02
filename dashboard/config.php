@@ -38,4 +38,11 @@ const SESSION_MAX_HOURS    = 8;      // sign out after this long, even if the pa
 const LOGIN_MAX_FAILURES   = 5;      // wrong passwords before the account is locked
 const LOGIN_LOCK_MINUTES   = 15;     // how long the lock lasts
 
+// v1.2 Telegram alerts (leave the token empty to switch alerts off)
+// The bot token is a password: never put it in a browser address bar, a screenshot or GitHub.
+const TELEGRAM_BOT_TOKEN = '';
+const TELEGRAM_CHAT_ID   = '';
+// Trusted certificate list used to check Telegram's HTTPS certificate (XAMPP ships one here)
+const TELEGRAM_CA_FILE   = 'C:\xampp\apache\bin\curl-ca-bundle.crt';
+
 date_default_timezone_set('Africa/Lagos');
