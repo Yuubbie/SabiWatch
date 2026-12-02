@@ -749,6 +749,15 @@ C:\xampp\php\php.exe lib\cli.php check-stale     # run every hour by a scheduled
 
 &nbsp;
 
+**The brute-force test.** I attacked my own dashboard: 5 wrong passwords for `ubong`. Result:
+
+- Account locked for 15 minutes (`locked until 06:43:34`).
+- My phone buzzed **in the same minute**: *"Sentinel SECURITY: dashboard account "ubong" was locked after 5 wrong passwords. If that was not you, someone is guessing."*
+
+Attack detected, blocked, and reported to my pocket. That's a SOC doing SOC things. → [screenshot 32](screenshots/32_v1.2_lockout_alert.png), [screenshot 33](screenshots/33_v1.2_account_locked.png)
+
+&nbsp;
+
 Lesson I'm keeping: **to hide a secret in a screenshot, crop it out or use a solid box. Better still, never show it on screen at all.**
 
 &nbsp;
