@@ -2,7 +2,9 @@
 require_once __DIR__ . '/auth.php';
 
 function page_start(string $title, bool $refresh = true): void {
+    $GLOBALS['sentinel_refresh'] = $refresh;
     $user = $refresh ? current_user() : null;
+    $cssVer = (int) @filemtime(__DIR__ . '/../assets/style.css');   // new file = new URL, so browsers never use an old cached style
     ?><!doctype html>
 <html lang="en">
 <head>
@@ -10,7 +12,7 @@ function page_start(string $title, bool $refresh = true): void {
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <?php if ($refresh): ?><meta http-equiv="refresh" content="120">
 <?php endif; ?><title><?= h($title) ?> · Sentinel</title>
-<link rel="stylesheet" href="assets/style.css">
+<link rel="stylesheet" href="assets/style.css?v=<?= $cssVer ?>">
 </head>
 <body>
 <header class="top">
@@ -26,9 +28,10 @@ function page_start(string $title, bool $refresh = true): void {
 }
 
 function page_end(): void {
+    $note = empty($GLOBALS['sentinel_refresh']) ? '' : ' · page refreshes every 2 minutes';
     ?>
 </main>
-<footer class="foot">Sentinel v1.1 · read-only monitoring · page refreshes every 2 minutes</footer>
+<footer class="foot">Sentinel v1.1 · read-only monitoring<?= $note ?></footer>
 </body>
 </html>
 <?php
