@@ -568,7 +568,7 @@ So it runs in 3 layers:
 **Still open on my own laptop (I'm not hiding them):**
 
 - **BitLocker is off** (Medium). Turning it on is a calm-day job: the recovery key must be saved safely first, or I lock myself out of my own laptop.
-- **My WiFi is set to "Private"** on a shared training network. It should be "Public". Next fix.
+- **One shared WiFi is saved as "Private"** (the training network). Windows trusts Private networks more, so on a network with 40+ strangers' devices it should be "Public". The other 26 networks my laptop remembers are already Public. I'll switch it the next time I'm connected to it, so I can test the change straight away.
 - **XAMPP itself is out of date** (phpMyAdmin 5.2.0, latest 5.2.3; OpenSSL 1.1.1 is no longer supported). Low risk now that everything is local-only, but it's on the list.
 
 &nbsp;
