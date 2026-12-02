@@ -495,6 +495,95 @@ All 24 screenshots are in the [`screenshots`](screenshots) folder, numbered in o
 
 ---
 
+## Turning on HTTPS (do this before adding other PCs)
+
+&nbsp;
+
+On one laptop the reports never leave the machine. The moment a second PC reports in, the token and reports cross the network, and anyone with Wireshark can read plain HTTP. So: HTTPS first, more PCs later.
+
+XAMPP ships with HTTPS switched on, but with a default certificate that is **the same on every XAMPP install in the world**. That's not a lock, that's a sticker of a lock. I replaced it.
+
+&nbsp;
+
+**1. Make my own certificate** (valid for `localhost`, `127.0.0.1`, `::1`, 397 days, not allowed to sign anything else):
+
+```powershell
+$conf = 'C:\xampp\apache\conf'
+@"
+[req]
+distinguished_name = dn
+x509_extensions = v3
+prompt = no
+[dn]
+CN = localhost
+[v3]
+subjectAltName = DNS:localhost,IP:127.0.0.1,IP:::1
+basicConstraints = critical,CA:FALSE
+keyUsage = critical,digitalSignature,keyEncipherment
+extendedKeyUsage = serverAuth
+subjectKeyIdentifier = hash
+"@ | Set-Content "$env:TEMP\sentinel-cert.cnf" -Encoding ASCII
+& C:\xampp\apache\bin\openssl.exe req -x509 -newkey rsa:2048 -nodes -sha256 -days 397 -keyout "$conf\ssl.key\sentinel-localhost.key" -out "$conf\ssl.crt\sentinel-localhost.crt" -config "$env:TEMP\sentinel-cert.cnf"
+```
+
+&nbsp;
+
+**2. Lock the private key** (Apache runs as my user, so my user gets read, nobody else):
+
+```powershell
+icacls "$conf\ssl.key\sentinel-localhost.key" /inheritance:r /grant:r "$env:COMPUTERNAME\$env:USERNAME`:R" "*S-1-5-32-544:F" "*S-1-5-18:F"
+```
+
+&nbsp;
+
+**3. Edit `conf\extra\httpd-ssl.conf`** (back it up first):
+
+| Setting | XAMPP default | Mine |
+| --- | --- | --- |
+| `SSLCertificateFile` | `conf/ssl.crt/server.crt` | `conf/ssl.crt/sentinel-localhost.crt` |
+| `SSLCertificateKeyFile` | `conf/ssl.key/server.key` | `conf/ssl.key/sentinel-localhost.key` |
+| `ServerName` | `www.example.com:443` | `localhost:443` |
+| `SSLProtocol` | `all -SSLv3` (TLS 1.0 and 1.1 still allowed) | `-all +TLSv1.2 +TLSv1.3` |
+| `SSLCipherSuite` | `HIGH:MEDIUM:!MD5:!RC4:!3DES` | `HIGH:!aNULL:!MD5:!RC4:!3DES` |
+
+Check with `C:\xampp\apache\bin\httpd.exe -t` → `Syntax OK`, then restart Apache.
+
+&nbsp;
+
+**4. Tell Windows to trust it** (LocalMachine, so the collector running as SYSTEM trusts it too):
+
+```powershell
+Import-Certificate -FilePath "$conf\ssl.crt\sentinel-localhost.crt" -CertStoreLocation Cert:\LocalMachine\Root
+```
+
+&nbsp;
+
+**5. Point the collector at HTTPS:** in `C:\Sentinel\collector.config.json`, change `http://localhost/sentinel/ingest.php` to `https://localhost/sentinel/ingest.php`. (New installs: pass `-ServerUrl "https://localhost/sentinel/ingest.php"` to `Install-Sentinel.ps1`.)
+
+&nbsp;
+
+**How I proved it works:**
+
+| Test | Result |
+| --- | --- |
+| `Invoke-WebRequest https://localhost/sentinel/` | `200`, no certificate error |
+| `openssl s_client -tls1_1` | **refused** (`alert protocol version`) |
+| `openssl s_client -tls1_2` | `ECDHE-RSA-AES256-GCM-SHA384` |
+| Chrome | padlock, no "Not secure" |
+| Collector scan, then `ssl_request.log` | `::1 TLSv1.3 TLS_AES_256_GCM_SHA384 "POST /sentinel/ingest.php"` |
+
+→ [screenshot 27](screenshots/27_https_end_to_end.png)
+
+The report now travels encrypted with TLS 1.3. Wireshark sees noise. As it should.
+
+&nbsp;
+
+Certificate expires in **January 2028**. Make a new one before then, or Chrome and the collector will both complain. Loudly.
+
+&nbsp;
+
+---
+
 ## How I kept it safe
 
 &nbsp;
@@ -503,6 +592,7 @@ A security tool that gets hacked is just an expensive way of helping the hacker.
 
 &nbsp;
 
+- **HTTPS with my own certificate** — TLS 1.2 and 1.3 only, weak ciphers off. Reports are encrypted on the way in.
 - **Secret token** — the collector must send the right token, or the dashboard says 401 and moves on with its life.
 - **No default secrets** — reports are refused until you set your own long token.
 - **Size limit** — reports bigger than 512 KB are rejected. No one is flooding my server with a 2 GB "report".
