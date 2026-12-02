@@ -99,7 +99,7 @@ function send_alert(string $text): bool {
     if (!alerts_enabled()) {
         return false;
     }
-    $text = mb_substr($text, 0, 1000);
+    $text = function_exists('mb_substr') ? mb_substr($text, 0, 1000) : substr($text, 0, 1000);
     return telegram_call('sendMessage', [
         'chat_id' => tg('TELEGRAM_CHAT_ID'),
         'text' => $text,
