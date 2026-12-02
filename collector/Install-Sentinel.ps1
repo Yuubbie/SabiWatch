@@ -2,7 +2,9 @@
   Sentinel Mini SOC - installer for the collector
   Run in an Administrator PowerShell window, from the folder that contains Collect-Sentinel.ps1:
 
-    powershell -ExecutionPolicy Bypass -File .\Install-Sentinel.ps1 -Token "<same token as config.php>"
+    powershell -ExecutionPolicy Bypass -File .\Install-Sentinel.ps1 -Token $pcToken
+
+  where $pcToken comes from the dashboard:  php lib\cli.php add-pc <COMPUTERNAME>  (one token per computer)
 
   What it does:
     1. Creates C:\Sentinel (Reports, Logs) and limits access to Administrators and SYSTEM

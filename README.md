@@ -114,7 +114,7 @@ Critical = -25 &nbsp;·&nbsp; High = -15 &nbsp;·&nbsp; Medium = -8 &nbsp;·&nbs
 
 &nbsp;
 
-You need: a Windows PC, **XAMPP** (Apache + MySQL), and about **15 minutes**.
+You need: a Windows 10/11 PC where **you are the admin**, **XAMPP** (Apache + MySQL + PHP), and about **20 minutes**.
 
 I did the whole install from the terminal. We are CLI people here.
 
@@ -122,24 +122,33 @@ Every command below runs in **PowerShell as Administrator**, in **one window**. 
 
 &nbsp;
 
-### Step 1 — Unzip and copy the dashboard into XAMPP
+> **Before you run anything: read the code.** The collector runs as SYSTEM, the most powerful account on Windows. Never run a security tool from GitHub (including mine) without looking at what it does first. It's two PowerShell files in `collector\`. That's the job.
+>
+> **Only install it on computers you own or are allowed to manage.**
+
+&nbsp;
+
+### Step 1 — Download Sentinel and copy the dashboard into XAMPP
 
 &nbsp;
 
 ```powershell
 cd $env:USERPROFILE\Downloads
-Expand-Archive .\Sentinel_v1.zip -DestinationPath .\Sentinel_v1 -Force
+[Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
+Invoke-WebRequest https://github.com/Yuubbie/Sentinel-Mini-SOC/archive/refs/heads/main.zip -OutFile .\Sentinel.zip -UseBasicParsing
+Expand-Archive .\Sentinel.zip -DestinationPath .\Sentinel -Force
+$src = "$env:USERPROFILE\Downloads\Sentinel\Sentinel-Mini-SOC-main"
 Test-Path C:\xampp\htdocs\sentinel
 ```
 
 If that last line says `False`, copy:
 
 ```powershell
-Copy-Item .\Sentinel_v1\sentinel\dashboard C:\xampp\htdocs\sentinel -Recurse
-dir C:\xampp\htdocs\sentinel
+Copy-Item "$src\dashboard" C:\xampp\htdocs\sentinel -Recurse
+Get-ChildItem C:\xampp\htdocs\sentinel -Name
 ```
 
-If it says `True`, an old copy is there. Remove it first with `Remove-Item C:\xampp\htdocs\sentinel -Recurse -Force`, or the new files end up in a folder inside a folder.
+If it says `True`, an old copy is there. Upgrading? Follow the v1.1 and v1.2 upgrade notes further down instead. Starting fresh? Remove it first with `Remove-Item C:\xampp\htdocs\sentinel -Recurse -Force`, or the new files end up in a folder inside a folder.
 
 &nbsp;
 
@@ -151,29 +160,28 @@ Open **XAMPP Control Panel** → **Start** Apache and MySQL. Both turn green.
 
 &nbsp;
 
-### Step 3 — Make strong secrets (no `password123` here, we have a reputation)
+### Step 3 — Make a strong database password (no `password123` here, we have a reputation)
 
 &nbsp;
 
 ```powershell
 $dbpass = -join ((48..57)+(65..90)+(97..122) | Get-Random -Count 24 | % {[char]$_})
-$token  = -join ((48..57)+(65..90)+(97..122) | Get-Random -Count 40 | % {[char]$_})
-"DB password length: $($dbpass.Length)   Token length: $($token.Length)"
+"DB password length: $($dbpass.Length)"
 ```
 
-Expect `24` and `40`. The secrets stay in this window's memory. Nobody sees them. Not even you.
+Expect `24`. The password stays in this window's memory. Nobody sees it. Not even you. (The dashboard uses it, you never type it.)
 
 &nbsp;
 
-### Step 4 — Put the secrets into the files
+### Step 4 — Put the password into the files
 
 &nbsp;
 
 ```powershell
 $dir = 'C:\xampp\htdocs\sentinel'
-(Get-Content "$dir\config.php" -Raw).Replace("'ChangeThisPassword!'", "'$dbpass'").Replace("'ChangeThisToken-UseALongRandomValue'", "'$token'") | Set-Content "$dir\config.php" -NoNewline -Encoding ASCII
+(Get-Content "$dir\config.php" -Raw).Replace("'ChangeThisPassword!'", "'$dbpass'") | Set-Content "$dir\config.php" -NoNewline -Encoding ASCII
 (Get-Content "$dir\install.sql" -Raw).Replace("'ChangeThisPassword!'", "'$dbpass'") | Set-Content "$dir\install.sql" -NoNewline -Encoding ASCII
-Select-String -Path "$dir\config.php","$dir\install.sql" -Pattern 'ChangeThis'
+Select-String -Path "$dir\config.php","$dir\install.sql" -Pattern 'ChangeThisPassword' -SimpleMatch
 ```
 
 The last line must print **nothing**. That means no placeholder is left behind.
@@ -187,16 +195,18 @@ Why `-Encoding ASCII`? PowerShell 5's "UTF8" adds an invisible mark at the start
 &nbsp;
 
 ```powershell
-cmd /c "C:\xampp\mysql\bin\mysql.exe -u root < C:\xampp\htdocs\sentinel\install.sql"
-& C:\xampp\mysql\bin\mysql.exe -u root -e "SHOW TABLES FROM sentinel; SELECT user,host FROM mysql.user WHERE user='sentinel';"
+cmd /c "C:\xampp\mysql\bin\mysql.exe -u root -p < C:\xampp\htdocs\sentinel\install.sql"
+C:\xampp\mysql\bin\mysql.exe -u root -p -e "SHOW TABLES FROM sentinel; SELECT user,host FROM mysql.user WHERE user='sentinel';"
 ```
 
-Expect 4 tables (`baselines`, `findings`, `machines`, `reports`) and a user `sentinel` on `localhost`.
+It asks for the MySQL **root** password each time. Brand-new XAMPP has **no** root password, so just press Enter. (Then please give root a password, see *What happened on my laptop* below. Mine was empty too. Not anymore.)
 
-Then delete `install.sql`. It now holds your password and has no business sitting in a web folder:
+Expect **7 tables** (`agents`, `alerts_sent`, `baselines`, `findings`, `machines`, `reports`, `users`) and a user `sentinel` on `localhost`.
+
+Then delete `install.sql` and the upgrade files. `install.sql` now holds your password and has no business sitting in a web folder, and a fresh install doesn't need the upgrades:
 
 ```powershell
-Remove-Item "$dir\install.sql"
+Remove-Item "$dir\install.sql", "$dir\upgrade_v1_1.sql", "$dir\upgrade_v1_2.sql"
 Test-Path "$dir\install.sql"
 ```
 
@@ -204,7 +214,27 @@ Must print `False`.
 
 &nbsp;
 
-### Step 6 — Check the dashboard
+### Step 6 — Create your dashboard admin
+
+&nbsp;
+
+Pick a password of **12+ characters** (plain keyboard characters). Different from your MySQL one. It's typed hidden and never lands in your PowerShell history.
+
+```powershell
+cd C:\xampp\htdocs\sentinel
+$p = Read-Host "New dashboard password (12+ chars)" -AsSecureString
+$b = [Runtime.InteropServices.Marshal]::SecureStringToBSTR($p)
+$plain = [Runtime.InteropServices.Marshal]::PtrToStringBSTR($b)
+[Runtime.InteropServices.Marshal]::ZeroFreeBSTR($b)
+$plain | C:\xampp\php\php.exe lib\cli.php add-admin admin
+Remove-Variable plain, p, b
+```
+
+Expect `Admin 'admin' created.` (Use your own name instead of `admin` if you like. I used `ubong`.)
+
+&nbsp;
+
+### Step 7 — Check the dashboard
 
 &nbsp;
 
@@ -212,31 +242,59 @@ Must print `False`.
 Start-Process http://localhost/sentinel
 ```
 
-You should see **"No machines yet"**. Empty, but alive. → [screenshot 02](screenshots/02_dashboard_empty.png)
+You get the **Sign in** page. Sign in. You should see **"No machines yet"**. Empty, but alive. → [screenshot 02](screenshots/02_dashboard_empty.png)
+
+Chrome might offer a saved phpMyAdmin login here (same `localhost`). Clear it and type your Sentinel one.
 
 &nbsp;
 
-### Step 7 — Install the collector
+### Step 8 — Give this PC its own token and install the collector
 
 &nbsp;
+
+Every PC gets its **own** token. It goes straight from the dashboard into the collector, never on screen:
 
 ```powershell
-cd $env:USERPROFILE\Downloads\Sentinel_v1\sentinel\collector
+$pcToken = (C:\xampp\php\php.exe C:\xampp\htdocs\sentinel\lib\cli.php add-pc $env:COMPUTERNAME)[1]
+"Token length: $($pcToken.Length)"
+cd "$src\collector"
 Get-ChildItem *.ps1 | Unblock-File
-powershell -ExecutionPolicy Bypass -File .\Install-Sentinel.ps1 -Token $token
+powershell -ExecutionPolicy Bypass -File .\Install-Sentinel.ps1 -Token $pcToken
+Remove-Variable pcToken
 ```
 
-This creates `C:\Sentinel` (only Administrators and SYSTEM can open it), schedules the collector every 4 hours as SYSTEM, and runs it once.
+Expect `Token length: 48`, then `Sent to dashboard: score XX (...), N findings` and `0 sections had errors`. → [screenshot 03](screenshots/03_collector_installed_score81.png)
 
-Expect: `Sent to dashboard: score XX (...), N findings` and `0 sections had errors`. → [screenshot 03](screenshots/03_collector_installed_score81.png)
+This creates `C:\Sentinel` (only Administrators and SYSTEM can open it), schedules the collector every 4 hours as SYSTEM (on battery too), and runs it once.
 
 &nbsp;
 
-### Step 8 — Refresh
+### Step 9 — Refresh
 
 &nbsp;
 
 Your computer appears with its score. Don't take it personally. Nobody scores 100 on day one.
+
+Check it reported with its own token:
+
+```powershell
+C:\xampp\php\php.exe C:\xampp\htdocs\sentinel\lib\cli.php list
+```
+
+Your computer shows `active` with a **LAST REPORT** time (not `never`).
+
+Before publishing these steps, I ran the database and dashboard part on a **brand-new database**: 7 tables, admin created, sign-in, a PC token, a report accepted, and the old placeholder token refused. Then I wrote them down for you.
+
+&nbsp;
+
+### Optional extras
+
+&nbsp;
+
+- **HTTPS** (do this before adding other PCs): see *Turning on HTTPS* below.
+- **Telegram alerts:** see *v1.2: Sentinel texts me now* below. Create a bot with the real `@BotFather` (blue tick!), then put the token in with a hidden prompt, exactly like the admin password above. Never paste it in a browser.
+- **More PCs:** run `add-pc <THATPCNAME>` here, copy the `collector` folder to that PC, and install it there with that token and `-ServerUrl https://<this-pc>/sentinel/ingest.php`.
+- **Clean up** the download when you're done: `Remove-Item "$env:USERPROFILE\Downloads\Sentinel", "$env:USERPROFILE\Downloads\Sentinel.zip" -Recurse`
 
 &nbsp;
 
@@ -783,7 +841,7 @@ A security tool that gets hacked is just an expensive way of helping the hacker.
 - **HTTPS with my own certificate** — TLS 1.2 and 1.3 only, weak ciphers off. Reports are encrypted on the way in.
 - **Login on the dashboard** — bcrypt passwords, lockout after 5 wrong tries, safe cookies, CSRF protection.
 - **One token per PC** — the collector must send its own computer's token, or the dashboard says 401 and moves on with its life.
-- **No default secrets** — reports are refused until you set your own long token.
+- **No default secrets** — the placeholder token is always refused. Every PC needs its own token, made by the admin tool.
 - **Size limit** — reports bigger than 512 KB are rejected. No one is flooding my server with a 2 GB "report".
 - **Safe database queries** — prepared statements everywhere, so no SQL injection.
 - **Safe display** — every piece of text from a report is escaped before showing, so no sneaky scripts in the page.
@@ -871,6 +929,18 @@ So it runs in 3 layers:
 
 - **v2 — AI analyst:** a plain-English explanation and fix plan for each machine, with names and usernames hidden before anything is sent.
 - **v3 — More eyes:** Nmap scans, Snort alerts, Wireshark summaries, and a Linux collector for Kali and Ubuntu.
+
+&nbsp;
+
+---
+
+&nbsp;
+
+## License
+
+&nbsp;
+
+**MIT.** Use it, learn from it, change it, share it. Just keep my name in the `LICENSE` file. And it comes with no warranty: if your XAMPP catches fire, that one's on you. 😄
 
 &nbsp;
 
