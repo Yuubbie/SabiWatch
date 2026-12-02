@@ -736,6 +736,23 @@ C:\xampp\php\php.exe lib\cli.php check-stale     # run every hour by a scheduled
 
 &nbsp;
 
+### Live on my laptop (2 Dec 2026)
+
+&nbsp;
+
+- Created the bot with the **real** BotFather (blue tick). The search showed at least 6 fakes with the same name and picture, all waiting for someone's token. Phishing by look-alike, live.
+- Put the token into Sentinel **without it ever showing on screen** (hidden PowerShell prompt, then the memory wiped).
+- Found my chat ID with Sentinel's own command, so the token never touched my browser.
+- First alert landed on my phone. My laptop texted me. I'll be honest, I smiled. → [screenshot 30](screenshots/30_v1.2_first_telegram_alert.png)
+- Then I **rotated the token**: during setup I shared a screenshot where I'd covered the token with a red scribble, and scribbles leak. So I revoked it in BotFather and swapped in a new one. The next test alert went through, which proves Sentinel is on the new token (Telegram would have refused the dead one). → [screenshot 31](screenshots/31_v1.2_token_rotation_and_hourly_check.png)
+- Hourly stale check scheduled as SYSTEM: first run, result **0** (success).
+
+&nbsp;
+
+Lesson I'm keeping: **to hide a secret in a screenshot, crop it out or use a solid box. Better still, never show it on screen at all.**
+
+&nbsp;
+
 Honest limit: if the laptop running Sentinel is itself switched off, nothing can send "I'm off". The stale alert protects the **other** PCs, and catches a broken collector on this one.
 
 &nbsp;
