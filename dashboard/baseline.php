@@ -4,11 +4,10 @@
  * Only after an administrator has checked the change was legitimate.
  */
 require_once __DIR__ . '/lib/store.php';
-session_start();
+require_once __DIR__ . '/lib/auth.php';
+require_login();
 
-if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST'
-    || !isset($_POST['csrf'], $_SESSION['csrf'])
-    || !hash_equals($_SESSION['csrf'], (string) $_POST['csrf'])) {
+if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST' || !csrf_ok()) {
     http_response_code(403);
     exit('Request refused.');
 }

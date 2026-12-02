@@ -60,6 +60,27 @@ CREATE TABLE IF NOT EXISTS baselines (
   FOREIGN KEY (machine_id) REFERENCES machines(id) ON DELETE CASCADE
 );
 
+-- Dashboard administrators (passwords stored as bcrypt hashes, never plain text)
+CREATE TABLE IF NOT EXISTS users (
+  id             INT AUTO_INCREMENT PRIMARY KEY,
+  username       VARCHAR(64)  NOT NULL UNIQUE,
+  password_hash  VARCHAR(255) NOT NULL,
+  failed_logins  INT          NOT NULL DEFAULT 0,
+  locked_until   DATETIME     NULL,
+  last_login     DATETIME     NULL,
+  created_at     DATETIME     NOT NULL
+);
+
+-- One token per computer (stored as SHA-256 hash). A token only works for its own computer name.
+CREATE TABLE IF NOT EXISTS agents (
+  id             INT AUTO_INCREMENT PRIMARY KEY,
+  hostname       VARCHAR(64)  NOT NULL UNIQUE,
+  token_hash     CHAR(64)     NOT NULL UNIQUE,
+  created_at     DATETIME     NOT NULL,
+  last_used      DATETIME     NULL,
+  revoked        TINYINT(1)   NOT NULL DEFAULT 0
+);
+
 -- Least privilege: a dedicated database account for the dashboard,
 -- instead of using MySQL root. Change the password before running,
 -- and put the same password in config.php.

@@ -17,14 +17,25 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') {
     reply(405, ['ok' => false, 'error' => 'POST only']);
 }
 
-// Refuse to accept anything until a real token has been set in config.php
-if (INGEST_TOKEN === 'ChangeThisToken-UseALongRandomValue' || strlen(INGEST_TOKEN) < 32) {
-    reply(503, ['ok' => false, 'error' => 'set a long random INGEST_TOKEN in config.php first']);
-}
-
+// Each computer has its own token (v1.1). The token is stored only as a SHA-256 hash.
 $token = $_SERVER['HTTP_X_SENTINEL_TOKEN'] ?? '';
-if (!is_string($token) || !hash_equals(INGEST_TOKEN, $token)) {
+if (!is_string($token) || strlen($token) < 32 || strlen($token) > 128) {
     reply(401, ['ok' => false, 'error' => 'bad or missing token']);
+}
+$agent = null;
+try {
+    $agent = q('SELECT id, hostname FROM agents WHERE token_hash = ? AND revoked = 0', [hash('sha256', $token)])->fetch() ?: null;
+} catch (PDOException $e) {
+    // agents table missing: the v1.1 upgrade has not been run yet; fall back to the shared token below
+}
+if (!$agent) {
+    // v1 shared token: only while upgrading, and never with the placeholder value
+    $sharedOk = defined('ALLOW_SHARED_TOKEN') ? ALLOW_SHARED_TOKEN : true;
+    $sharedSet = INGEST_TOKEN !== 'ChangeThisToken-UseALongRandomValue' && strlen(INGEST_TOKEN) >= 32;
+    if (!($sharedOk && $sharedSet && hash_equals(INGEST_TOKEN, $token))) {
+        error_log('Sentinel: report refused (bad token) from ' . preg_replace('/[^0-9a-fA-F:.]/', '', (string) ($_SERVER['REMOTE_ADDR'] ?? '')));
+        reply(401, ['ok' => false, 'error' => 'bad or missing token']);
+    }
 }
 
 $raw = file_get_contents('php://input', false, null, 0, MAX_REPORT_BYTES + 1);
@@ -43,6 +54,12 @@ if (!is_array($report)) {
     reply(400, ['ok' => false, 'error' => 'body is not valid JSON']);
 }
 
+// A computer's token only works for that computer's own name
+if ($agent && strcasecmp((string) ($report['host']['name'] ?? ''), (string) $agent['hostname']) !== 0) {
+    error_log('Sentinel: token for ' . $agent['hostname'] . ' used to send a report for another computer');
+    reply(403, ['ok' => false, 'error' => 'this token belongs to a different computer']);
+}
+
 try {
     $res = store_report($report, $raw);
 } catch (Throwable $e) {
@@ -51,5 +68,8 @@ try {
 }
 if (!$res['ok']) {
     reply(422, $res);
+}
+if ($agent) {
+    q('UPDATE agents SET last_used = ? WHERE id = ?', [now_str(), $agent['id']]);
 }
 reply(200, $res);

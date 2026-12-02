@@ -1,14 +1,15 @@
 <?php
-require_once __DIR__ . '/db.php';
+require_once __DIR__ . '/auth.php';
 
-function page_start(string $title): void {
+function page_start(string $title, bool $refresh = true): void {
+    $user = $refresh ? current_user() : null;
     ?><!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="refresh" content="120">
-<title><?= h($title) ?> · Sentinel</title>
+<?php if ($refresh): ?><meta http-equiv="refresh" content="120">
+<?php endif; ?><title><?= h($title) ?> · Sentinel</title>
 <link rel="stylesheet" href="assets/style.css">
 </head>
 <body>
@@ -16,6 +17,9 @@ function page_start(string $title): void {
   <a class="brand" href="index.php"><span class="mark" aria-hidden="true"></span>Sentinel</a>
   <span class="org">Mini SOC · <?= h(ORG_NAME) ?></span>
   <span class="clock">Updated <?= h(date('j M Y, H:i')) ?></span>
+<?php if ($user): ?>
+  <form class="signout" method="post" action="logout.php"><input type="hidden" name="csrf" value="<?= h(csrf_token()) ?>"><span><?= h($user['username']) ?></span> <button type="submit">Sign out</button></form>
+<?php endif; ?>
 </header>
 <main>
 <?php
@@ -24,7 +28,7 @@ function page_start(string $title): void {
 function page_end(): void {
     ?>
 </main>
-<footer class="foot">Sentinel v1 · read-only monitoring · page refreshes every 2 minutes</footer>
+<footer class="foot">Sentinel v1.1 · read-only monitoring · page refreshes every 2 minutes</footer>
 </body>
 </html>
 <?php

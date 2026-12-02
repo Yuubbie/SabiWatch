@@ -584,6 +584,89 @@ Certificate expires in **January 2028**. Make a new one before then, or Chrome a
 
 ---
 
+## v1.1: Locking my own front door
+
+&nbsp;
+
+After building it, I sat down and tried to break my own tool. Found three holes. Fixed all three.
+
+&nbsp;
+
+| The hole | Why it's bad | The fix |
+| --- | --- | --- |
+| No login on the dashboard | Anyone who reached the page could see every weak spot on every PC | Sign-in page. Passwords stored as bcrypt hashes, never plain text |
+| One token shared by every PC | Steal it from one PC = send fake reports for **all** of them | Every PC gets its own token, and a token only works for its own computer name |
+| Nothing stopped password guessing | A bot could try 10,000 passwords before lunch | 5 wrong tries = account locked for 15 minutes |
+
+&nbsp;
+
+Extra bits that came with it:
+
+- **One error message for everything.** Wrong username, wrong password, locked account — same message. A hacker learns nothing.
+- **Safe cookies.** JavaScript can't read them, other websites can't use them, and on HTTPS they never travel unencrypted.
+- **New session ID after login,** so nobody can plant a session on you before you sign in.
+- **You get signed out** after 30 minutes doing nothing, or 8 hours total. Forgot to log out at the café? It handles it.
+- **Sign out is a button, not a link,** so a random link on another website can't sign you out (or worse).
+- **Tokens are stored as hashes.** Even if someone dumps the database, they don't get working tokens.
+- **Kill one PC's token** without touching the others: `revoke-pc`. Laptop stolen? One command.
+
+&nbsp;
+
+### The admin tool (CLI, obviously)
+
+&nbsp;
+
+It only runs from the command line. Open it in a browser and you get a 404 — that's on purpose.
+
+```powershell
+cd C:\xampp\htdocs\sentinel
+
+# Make an admin (the password is read from the keyboard, never typed on the command line)
+C:\xampp\php\php.exe lib\cli.php add-admin ubong
+
+# Give a PC its own token (shown ONCE, then only the hash is kept)
+C:\xampp\php\php.exe lib\cli.php add-pc CLIENT04
+
+# Kill a PC's token
+C:\xampp\php\php.exe lib\cli.php revoke-pc CLIENT04
+
+# See all PCs and admins
+C:\xampp\php\php.exe lib\cli.php list
+```
+
+&nbsp;
+
+### Did I test it? Of course I did
+
+&nbsp;
+
+29 automatic tests in `tests/run_tests.sh`. They start a real PHP server and attack it with `curl`:
+
+- no login → sent to the sign-in page
+- wrong password, unknown user, missing CSRF token → all refused
+- 5 wrong passwords → locked, even with the right password after
+- session ID changes after login
+- signing out with a link → ignored, with the button → works
+- PC token used for a different PC name → 403
+- revoked token → 401
+- old shared token after switching it off → 401
+
+&nbsp;
+
+**Result: 29 passed, 0 failed.**
+
+&nbsp;
+
+I also tested the upgrade path: new code with an old config still accepts reports, so upgrading doesn't break anything halfway.
+
+&nbsp;
+
+Upgrading from v1.0? Run `upgrade_v1_1.sql` once as MySQL root, then **delete it** from the web folder. Then create your admin, give each PC its own token, and set `ALLOW_SHARED_TOKEN = false` in `config.php` once every PC has switched.
+
+&nbsp;
+
+---
+
 ## How I kept it safe
 
 &nbsp;
@@ -593,7 +676,8 @@ A security tool that gets hacked is just an expensive way of helping the hacker.
 &nbsp;
 
 - **HTTPS with my own certificate** — TLS 1.2 and 1.3 only, weak ciphers off. Reports are encrypted on the way in.
-- **Secret token** — the collector must send the right token, or the dashboard says 401 and moves on with its life.
+- **Login on the dashboard** — bcrypt passwords, lockout after 5 wrong tries, safe cookies, CSRF protection.
+- **One token per PC** — the collector must send its own computer's token, or the dashboard says 401 and moves on with its life.
 - **No default secrets** — reports are refused until you set your own long token.
 - **Size limit** — reports bigger than 512 KB are rejected. No one is flooding my server with a 2 GB "report".
 - **Safe database queries** — prepared statements everywhere, so no SQL injection.

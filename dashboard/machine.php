@@ -2,10 +2,7 @@
 require_once __DIR__ . '/lib/view.php';
 require_once __DIR__ . '/lib/store.php';
 
-session_start();
-if (empty($_SESSION['csrf'])) {
-    $_SESSION['csrf'] = bin2hex(random_bytes(16));
-}
+require_login();
 
 $id = (int) ($_GET['id'] ?? 0);
 $m = q('SELECT * FROM machines WHERE id = ?', [$id])->fetch();
@@ -138,7 +135,7 @@ page_start($m['hostname']);
         <td><?= $b ? h($b['set_at']) : '—' ?></td>
         <td><?php if (!$match && $b): ?>
           <form method="post" action="baseline.php" onsubmit="return confirm('Accept the current file as the new approved version?');">
-            <input type="hidden" name="csrf" value="<?= h($_SESSION['csrf']) ?>">
+            <input type="hidden" name="csrf" value="<?= h(csrf_token()) ?>">
             <input type="hidden" name="machine" value="<?= (int) $id ?>">
             <input type="hidden" name="path" value="<?= h($p) ?>">
             <button type="submit">Accept new baseline</button>

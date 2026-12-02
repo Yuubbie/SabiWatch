@@ -11,8 +11,9 @@ const DB_DSN  = 'mysql:host=localhost;dbname=sentinel;charset=utf8mb4';
 const DB_USER = 'sentinel';
 const DB_PASS = 'ChangeThisPassword!';   // same password you set in install.sql
 
-// Shared secret the collector must send in the X-Sentinel-Token header.
-// Use a long random value and put the same value in the collector's settings.
+// v1 shared token (one secret for every computer). From v1.1 each computer gets its own
+// token with:  php lib\cli.php add-pc <COMPUTERNAME>
+// Keep ALLOW_SHARED_TOKEN = false unless you are upgrading from v1.
 const INGEST_TOKEN = 'ChangeThisToken-UseALongRandomValue';
 
 // Largest report accepted, in bytes (protects the server from huge uploads)
@@ -29,5 +30,12 @@ const UPDATE_MAX_DAYS     = 30;
 const AV_SIGNATURE_MAX_DAYS = 7;
 const MAX_ADMINS          = 2;
 const UPTIME_MAX_DAYS     = 14;
+
+// v1.1 security settings
+const ALLOW_SHARED_TOKEN   = false;  // true only while moving a v1 install to per-computer tokens
+const SESSION_IDLE_MINUTES = 30;     // sign out after this long without activity
+const SESSION_MAX_HOURS    = 8;      // sign out after this long, even if the page stays open
+const LOGIN_MAX_FAILURES   = 5;      // wrong passwords before the account is locked
+const LOGIN_LOCK_MINUTES   = 15;     // how long the lock lasts
 
 date_default_timezone_set('Africa/Lagos');

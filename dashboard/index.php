@@ -2,6 +2,8 @@
 require_once __DIR__ . '/lib/view.php';
 require_once __DIR__ . '/lib/rules.php';
 
+require_login();
+
 $machines = q('SELECT * FROM machines ORDER BY last_score ASC, hostname ASC')->fetchAll();
 
 // Findings from each machine's latest report only

@@ -115,3 +115,16 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--accent); outlin
   .summary, .cols, .machine-head { grid-template-columns: 1fr; }
   .grid { display: block; overflow-x: auto; }
 }
+
+/* v1.1: sign-in page and sign-out button */
+.signout { display: flex; align-items: center; gap: 8px; margin: 0; color: #b9c6c1; font-size: 13px; }
+.signout button { background: transparent; color: #e8eeeb; border: 1px solid #5d6a65; border-radius: 4px; padding: 3px 10px; cursor: pointer; font: inherit; }
+.signout button:hover, .signout button:focus-visible { border-color: #5fd3c4; outline: none; }
+.login { max-width: 380px; margin: 48px auto; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 24px 26px; }
+.login form { display: grid; gap: 6px; margin-top: 14px; }
+.login label { font-weight: 600; font-size: 14px; margin-top: 8px; }
+.login input { font: inherit; padding: 8px 10px; border: 1px solid var(--line); border-radius: 4px; }
+.login input:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.login button { margin-top: 14px; font: inherit; font-weight: 600; padding: 9px; border: 0; border-radius: 4px; background: var(--accent); color: #fff; cursor: pointer; }
+.login button:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+.alert { background: #fdecea; border: 1px solid #f3b4ae; color: var(--red); padding: 8px 10px; border-radius: 4px; font-size: 14px; }
